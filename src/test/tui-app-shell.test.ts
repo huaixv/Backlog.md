@@ -1306,6 +1306,11 @@ describe("Backlog TUI 2.0 9-tab shell, mouse parity, and terminal-adaptive theme
 			description: "First details",
 			status: "In Progress",
 		});
+		const middle = await core.createTaskFromInput({
+			title: "Middle card",
+			description: "Middle details",
+			status: "In Progress",
+		});
 		const last = await core.createTaskFromInput({
 			title: "Last card",
 			description: "Last details",
@@ -1316,14 +1321,14 @@ describe("Backlog TUI 2.0 9-tab shell, mouse parity, and terminal-adaptive theme
 		try {
 			await harness.waitFor(() => harness.getText().includes(last.task.id));
 			const firstRow = harness.getLines().findIndex((line) => line.includes(first.task.id));
-			const lastRow = harness.getLines().findIndex((line) => line.includes(last.task.id));
+			const middleRow = harness.getLines().findIndex((line) => line.includes(middle.task.id));
 			const col = harness.getLine(firstRow).indexOf(first.task.id);
 
 			harness.wheel(col, firstRow, "down");
-			await harness.waitFor(() => harness.hasCellPillBg(col, lastRow));
+			await harness.waitFor(() => harness.hasCellPillBg(col, middleRow));
 			expect(harness.getText()).not.toContain("[Esc]Close");
 			harness.press("enter");
-			await harness.waitFor(() => harness.getText().includes("Last details"));
+			await harness.waitFor(() => harness.getText().includes("Middle details"));
 			harness.press("escape");
 			await harness.waitFor(() => !harness.getText().includes("[Esc]Close"));
 

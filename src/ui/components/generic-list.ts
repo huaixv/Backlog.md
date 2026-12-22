@@ -6,6 +6,7 @@
 import { stdout as output } from "node:process";
 import { list } from "neo-neo-bblessed";
 import { formatHeading } from "../heading.ts";
+import { configureMouseWheel } from "../mouse-wheel.ts";
 import { getTuiTheme, ROUNDED_BORDER } from "../theme.ts";
 import {
 	createScreen,
@@ -290,6 +291,8 @@ export class GenericList<T extends GenericListItem> implements GenericListContro
 			const height = typeof this.listBox.height === "number" ? this.listBox.height : 0;
 			return height > 0 ? Math.max(1, height - 3) : 5;
 		};
+
+		configureMouseWheel(this.listBox, (direction) => moveTo(this.selectedIndex + direction));
 
 		this.listBox.key(["up"], () => moveUp("arrow"));
 		this.listBox.key(["k"], () => moveUp("vim"));

@@ -40,6 +40,7 @@ import {
 	getBoardFooterContent,
 	parseFooterHitZones,
 } from "./footer-content.ts";
+import { configureMouseWheel } from "./mouse-wheel.ts";
 import { getStatusIcon } from "./status-icon.ts";
 import { archiveTaskFromTui, formatArchiveNotice, formatEditTaskOutcomeNotice } from "./task-lifecycle.ts";
 import { createTaskRowFormatter } from "./task-row.ts";
@@ -741,14 +742,12 @@ export async function renderBoardTui(
 					renderView();
 				};
 
-				// The list updates its selection before both events. Only a row click can activate a task.
-				const onWheel = () => {
+				configureMouseWheel(taskList, (direction) => {
 					if (!canHandleColumnPointer() || column.tasks.length === 0) return;
+					taskList.select(getSelectedRowIndex(column) + direction);
 					if (moveOp) previewMove(getSelectedRowIndex(column));
 					else activateColumn();
-				};
-				taskList.on("element wheelup", onWheel);
-				taskList.on("element wheeldown", onWheel);
+				});
 				taskList.on("element click", (item: unknown) => {
 					if (!canHandleColumnPointer()) return;
 					const rowIndex = getSelectedRowIndex(column);

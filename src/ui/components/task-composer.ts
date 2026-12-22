@@ -4,6 +4,7 @@ import type { Task, TaskCreateInput } from "../../types/index.ts";
 import { normalizeDueDate } from "../../utils/due-date.ts";
 import { getPriorityOptions } from "../../utils/priority-config.ts";
 import { getTaskTypeValues } from "../../utils/task-type-config.ts";
+import { configureMouseWheel } from "../mouse-wheel.ts";
 import { getTuiTheme, ROUNDED_BORDER } from "../theme.ts";
 import type { BoxInterface, ScreenInterface, TextboxInterface } from "../tui.ts";
 import { bindComposerInput, type ComposerInput } from "./composer-input.ts";
@@ -325,6 +326,7 @@ export async function openTaskComposer(options: TaskComposerOptions): Promise<Ta
 			scrollable: true,
 			style: { border: { fg: "gray" } },
 		}) as TextboxInterface;
+		configureMouseWheel(descriptionInput);
 
 		const dueDateInput = textbox({
 			parent: form,

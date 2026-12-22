@@ -79,6 +79,7 @@ import {
 } from "./footer-content.ts";
 import { formatHeading } from "./heading.ts";
 import { createLoadingScreen } from "./loading.ts";
+import { configureMouseWheel } from "./mouse-wheel.ts";
 import { formatPriorityMarker } from "./priority-marker.ts";
 import { formatColoredStatus } from "./status-icon.ts";
 import {
@@ -2110,6 +2111,7 @@ function createTaskDetailView(
 		scrollbar: { ch: " ", inverse: true },
 		style: { bg: "default", scrollbar: { bg: theme.borderMuted } },
 	}) as ScrollableTextInterface;
+	configureMouseWheel(body);
 
 	function layout() {
 		// Each side has a border, a one-cell inset and one cell of text padding.
