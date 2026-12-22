@@ -59,6 +59,34 @@ afterEach(async () => {
 });
 
 describe("workspace list and recursive discovery", () => {
+	it("keeps each project's status overrides in workspace reads and plain task views", async () => {
+		const api = await createProject("api", ["To Do", "Review", "Merged"]);
+		const web = await createProject("web", ["To Do", "Review", "Deployed"]);
+		const workspace = new Core(root);
+		await initializeFilesystemTestProject(workspace, "Workspace");
+		await addConfiguredSubprojects(root, ["./api", "./web"]);
+		for (const [project, icon, color] of [
+			[api, "A", "magenta"],
+			[web, "W", "cyan"],
+		] as const) {
+			const config = await project.fs.loadConfig();
+			if (!config) throw new Error("Missing project config");
+			await project.fs.saveConfig({ ...config, statusStyles: { review: { icon, color } } });
+			await project.createTaskFromInput({ title: "Review work", status: "Review" }, false);
+		}
+		const rows = await collectSuperprojectTasks({ root });
+		for (const [project, icon, color] of [
+			["api", "A", "magenta"],
+			["web", "W", "cyan"],
+		] as const) {
+			const entry = rows.find((row) => row.subproject === project);
+			expect(entry?.statusStyles).toEqual({ review: { icon, color } });
+			const output = await cli(root, "--project", project, "task", "view", "wk-1", "--plain");
+			expect(output.exitCode, output.stderr.toString()).toBe(0);
+			expect(output.stdout.toString()).toContain(`Status: ${icon} Review`);
+		}
+	});
+
 	it("keeps root, parent and child branch records in one workspace query and refuses an ambiguous lookup", async () => {
 		await $`git init -b main`.cwd(root).quiet();
 		await $`git config user.name "Workspace tester"`.cwd(root).quiet();

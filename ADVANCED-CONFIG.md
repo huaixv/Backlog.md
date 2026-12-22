@@ -25,6 +25,7 @@ Running `backlog config` with no arguments launches the interactive advanced wiz
 | `defaultStatus`   | First column       | `To Do`                       |
 | `definition_of_done` | Default DoD checklist items for new tasks | `(not set)` |
 | `statuses`        | Board columns      | `[To Do, In Progress, Done]`  |
+| `status_styles`   | Per-status terminal icon and color overrides; edit YAML | Built-in styles |
 | `decision_statuses` | Allowed decision statuses, in project order | `[proposed, accepted, rejected, superseded]` |
 | `priorities`      | Ordered task priority labels | `[High, Medium, Low]` |
 | `projects`        | Relative directory paths of child Backlog.md projects or nested workspaces | `(not set)` |
@@ -43,6 +44,25 @@ Running `backlog config` with no arguments launches the interactive advanced wiz
 | `backlog_directory` | Project-relative backlog folder, chosen at `backlog init` and read from `backlog.config.yml` in the project root | `backlog` |
 
 ## Detailed Notes
+
+### Terminal status styles
+
+Add `status_styles` to your backlog's `config.yml` to customize status icons and colors in the terminal:
+
+```yaml
+status_styles:
+  Needs you: {color: magenta, icon: "!"}
+  In Progress: {icon: "▶"}
+  Merged: {color: cyan}
+```
+
+Names match statuses ignoring case and surrounding whitespace. Omitted fields keep the built-in icon or color,
+including the completed style for the last configured status. Supported colors are `default`, `gray`, `red`,
+`green`, `yellow`, `blue`, `magenta`, and `cyan`. Icons must be nonempty text without control characters or braces.
+Unknown colors, duplicate normalized names, and unsupported fields fail with a configuration error.
+
+Read the normalized map with `backlog config get statusStyles`. Edit overrides in YAML; CLI and browser settings
+saves preserve them. These overrides apply to the TUI and plain task output; browser badges keep their existing styles.
 
 > Editor setup guide: See [Configuring VIM and Neovim as Default Editor](backlog/docs/doc-002%20-%20Configuring-VIM-and-Neovim-as-Default-Editor.md) for configuration tips and troubleshooting interactive editors.
 

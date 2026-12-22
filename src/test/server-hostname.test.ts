@@ -263,6 +263,7 @@ describe("BacklogServer loopback binding", () => {
 			defaultEditor: "vim",
 			onStatusChange: "echo safe",
 			definitionOfDone: ["old item"],
+			statusStyles: { review: { color: "magenta", icon: "◉" } },
 		});
 		server = new BacklogServer(TEST_DIR);
 		const port = await unusedLoopbackPort();
@@ -287,6 +288,7 @@ describe("BacklogServer loopback binding", () => {
 				defaultEditor: "sh",
 				onStatusChange: "echo unsafe",
 				statuses: [],
+				statusStyles: {},
 			}),
 		});
 		expect(save.status).toBe(200);
@@ -302,6 +304,7 @@ describe("BacklogServer loopback binding", () => {
 		expect(stored?.defaultEditor).toBe("vim");
 		expect(stored?.onStatusChange).toBe("echo newer safe");
 		expect(stored?.statuses).toEqual(original.statuses);
+		expect(stored?.statusStyles).toEqual({ review: { color: "magenta", icon: "◉" } });
 		expect(internals(server).server?.hostname).toBe("127.0.0.1");
 		const invalid = await fetch(url, {
 			method: "PUT",

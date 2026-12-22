@@ -1,5 +1,11 @@
 import type { TaskDetail } from "../core/task-detail.ts";
-import type { ChecklistItemNumbers, Task, TaskDecisionNotice, WorkflowHistoryEntry } from "../types/index.ts";
+import type {
+	ChecklistItemNumbers,
+	StatusStyles,
+	Task,
+	TaskDecisionNotice,
+	WorkflowHistoryEntry,
+} from "../types/index.ts";
 import type { ChecklistItem } from "../ui/checklist.ts";
 import { transformCodePathsPlain } from "../ui/code-path.ts";
 import { formatStatusWithIcon } from "../ui/status-icon.ts";
@@ -14,6 +20,7 @@ import { formatDependencyGraphLines } from "./dependency-graph-text.ts";
 
 export type TaskPlainTextOptions = {
 	filePathOverride?: string;
+	statusStyles?: StatusStyles;
 };
 
 export function formatDateForDisplay(dateStr: string, options: UtcDateDisplayOptions = {}): string {
@@ -96,10 +103,10 @@ function formatDependencyGraphBlock(task: TaskDetail): string[] {
 	return ["", "## Dependency Graph", ...graphLines];
 }
 
-function formatPrimaryMetadataLine(task: TaskDetail): string {
+function formatPrimaryMetadataLine(task: TaskDetail, statusStyles?: StatusStyles): string {
 	// An archived task is off the board whatever its status says, so the status segment says so.
 	const parts = [
-		`Status: ${formatStatusWithIcon(task.status, task.dependencyGraph.nodes[0]?.completed)}${task.source === "archived" ? " (archived)" : ""}`,
+		`Status: ${formatStatusWithIcon(task.status, task.dependencyGraph.nodes[0]?.completed, statusStyles)}${task.source === "archived" ? " (archived)" : ""}`,
 	];
 	const priorityLabel = formatPriority(task.priority);
 	if (priorityLabel) {
@@ -144,7 +151,7 @@ export function formatTaskPlainText(task: TaskDetail, options: TaskPlainTextOpti
 	}
 
 	lines.push(`# ${task.id} - ${task.title}`);
-	lines.push(formatPrimaryMetadataLine(task));
+	lines.push(formatPrimaryMetadataLine(task, options.statusStyles));
 	lines.push(formatDatesLine(task));
 
 	if (task.labels?.length) {

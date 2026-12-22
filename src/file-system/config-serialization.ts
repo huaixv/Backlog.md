@@ -23,6 +23,7 @@ export function serializeConfig(config: BacklogConfig, original: string | undefi
 		default_reporter: config.defaultReporter || undefined,
 		default_status: config.defaultStatus || undefined,
 		statuses: config.statuses,
+		status_styles: config.statusStyles ? { ...config.statusStyles } : undefined,
 		decision_statuses: config.decisionStatuses,
 		labels: config.labels,
 		types: config.types?.length ? config.types : undefined,

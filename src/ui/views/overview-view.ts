@@ -5,7 +5,7 @@ import { watchTerminalWorkspace } from "../../core/workspace-watch.ts";
 import { addConfiguredSubprojects, removeConfiguredSubproject } from "../../file-system/workspace.ts";
 import { backgroundRefresh } from "../../git/refresh.ts";
 import { taskWithDetails } from "../../markdown/task-body.ts";
-import type { Task } from "../../types/index.ts";
+import type { StatusStyles, Task } from "../../types/index.ts";
 import { isTerminalStatus } from "../../utils/terminal-status.ts";
 import { getVersion } from "../../utils/version.ts";
 import { ActionBar, createInlineActionStrip } from "../components/action-bar.ts";
@@ -15,7 +15,7 @@ import { openTaskComposer } from "../components/task-composer.ts";
 import { openTextPromptPopup } from "../components/text-prompt-popup.ts";
 import { formatShellKeyHints } from "../footer-content.ts";
 import { formatOverviewLabel, type OverviewLabel } from "../overview-row.ts";
-import { getStatusIcon } from "../status-icon.ts";
+import { getStatusIcon, getStatusStyle } from "../status-icon.ts";
 import { loadWorkspaceOverviewViewModel } from "../superproject-overview-model.ts";
 import { getTuiTheme, ROUNDED_BORDER, tuiFg } from "../theme.ts";
 import { addScrollKeys, type BoxInterface, type ListInterface, type MarkdownViewInterface } from "../tui.ts";
@@ -62,9 +62,14 @@ function buildTaskPreviewMarkdown(record: Task, extraHeader?: string): string {
 	return lines.join("\n");
 }
 
-function buildSingleProjectRows(overview: ProjectOverview): SingleOverviewRow[] {
+function buildSingleProjectRows(overview: ProjectOverview, statusStyles?: StatusStyles): SingleOverviewRow[] {
 	const theme = getTuiTheme();
 	const rows: SingleOverviewRow[] = [];
+	function taskIcon(task: Task, completed: boolean, fallbackIcon: string, fallbackColor: string): string {
+		if (!statusStyles) return tuiFg(fallbackIcon, fallbackColor);
+		const { icon, color } = getStatusStyle(task.status, completed, statusStyles);
+		return tuiFg(icon, color);
+	}
 	const hasWaiting =
 		overview.questionEntries.length > 0 || overview.proposed.length > 0 || (overview.drafts?.count ?? 0) > 0;
 
@@ -119,11 +124,11 @@ function buildSingleProjectRows(overview: ProjectOverview): SingleOverviewRow[] 
 		rows.push({ kind: "heading", label: `  ${tuiFg("No tasks currently in progress", theme.muted)}` });
 	} else {
 		for (const task of overview.inProgress) {
-			const icon = getStatusIcon(task.status, false);
+			const icon = taskIcon(task, false, getStatusIcon(task.status, false), theme.accentText);
 			rows.push({
 				kind: "task",
 				id: task.id,
-				label: { prefix: `  ${tuiFg(icon, theme.accentText)} {bold}${task.id}{/bold} - `, title: task.title },
+				label: { prefix: `  ${icon} {bold}${task.id}{/bold} - `, title: task.title },
 				detail: () => buildTaskPreviewMarkdown(task),
 			});
 		}
@@ -137,7 +142,10 @@ function buildSingleProjectRows(overview: ProjectOverview): SingleOverviewRow[] 
 			rows.push({
 				kind: "task",
 				id: task.id,
-				label: { prefix: `  ${tuiFg("○", theme.success)} {bold}${task.id}{/bold} - `, title: task.title },
+				label: {
+					prefix: `  ${taskIcon(task, false, "○", theme.success)} {bold}${task.id}{/bold} - `,
+					title: task.title,
+				},
 				detail: () => buildTaskPreviewMarkdown(task, "Ready to start"),
 			});
 		}
@@ -149,7 +157,10 @@ function buildSingleProjectRows(overview: ProjectOverview): SingleOverviewRow[] 
 			rows.push({
 				kind: "task",
 				id: task.id,
-				label: { prefix: `  ${tuiFg("✔", theme.success)} {bold}${task.id}{/bold} - `, title: task.title },
+				label: {
+					prefix: `  ${taskIcon(task, true, "✔", theme.success)} {bold}${task.id}{/bold} - `,
+					title: task.title,
+				},
 				detail: () => buildTaskPreviewMarkdown(task),
 			});
 		}
@@ -451,7 +462,7 @@ async function mountSingleProjectOverviewTab(ctx: ShellTabContext): Promise<Moun
 		renderPulse();
 
 		const selected = rows[navList.selected ?? 0];
-		rows = buildSingleProjectRows(overview);
+		rows = buildSingleProjectRows(overview, data.config.statusStyles);
 		navList.setItems(overviewLabels(navList, rows));
 		const firstSelectable = rows.findIndex((r) => r.kind !== "heading");
 		const previous = selected

@@ -619,6 +619,10 @@ export interface PrefixConfig {
 	task: string;
 }
 
+export const STATUS_COLORS = ["default", "gray", "red", "green", "yellow", "blue", "magenta", "cyan"] as const;
+export type StatusColor = (typeof STATUS_COLORS)[number];
+export type StatusStyles = Record<string, { color?: StatusColor; icon?: string }>;
+
 export interface BacklogConfig {
 	projectName: string;
 	/** Set when initialization or a data upgrade has finished. */
@@ -627,6 +631,8 @@ export interface BacklogConfig {
 	defaultAssignee?: string[];
 	defaultReporter?: string;
 	statuses: string[];
+	/** Per-status display overrides, matched case-insensitively. */
+	statusStyles?: StatusStyles;
 	decisionStatuses?: string[];
 	labels: string[];
 	/** Allowed task types. Defaults to DEFAULT_TASK_TYPES when not configured. */

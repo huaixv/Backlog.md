@@ -1,5 +1,5 @@
 import blessed, { visibleWidth } from "neo-neo-bblessed";
-import type { Task } from "../types/index.ts";
+import type { StatusStyles, Task } from "../types/index.ts";
 import { summarizeSubtaskProgress, type TaskHierarchy } from "../utils/task-subtasks.ts";
 import { isTerminalStatus } from "../utils/terminal-status.ts";
 import { formatUtcDateForDisplay } from "../utils/utc-date-display.ts";
@@ -29,6 +29,7 @@ type TaskRowOptions = {
 	width: number;
 	hierarchy: TaskHierarchy;
 	statuses: readonly string[];
+	statusStyles?: StatusStyles;
 	dateFormat?: string;
 } & ({ view: "board"; cardHeight: number } | { view: "list"; priorities: string[] });
 
@@ -72,7 +73,9 @@ function twoLineCard(
 export function createTaskRowFormatter(tasks: Task[], options: TaskRowOptions) {
 	const progressWidth = options.view === "list" ? widestSegment(tasks, formatAcceptanceCriteriaProgress) : 0;
 	const fullStatus = (task: Task) =>
-		options.view === "list" ? formatColoredStatus(task.status, isTerminalStatus(task.status, options.statuses)) : "";
+		options.view === "list"
+			? formatColoredStatus(task.status, isTerminalStatus(task.status, options.statuses), options.statusStyles)
+			: "";
 	const statusWidth = options.view === "list" ? widestSegment(tasks, fullStatus) : 0;
 	// The ID is followed by a space, priority marker or dash, and another space.
 	const separatorWidth = 3;
@@ -85,7 +88,11 @@ export function createTaskRowFormatter(tasks: Task[], options: TaskRowOptions) {
 	function statusLabel(task: Task): string {
 		if (options.view === "board") return "";
 		if (!compact) return pad(fullStatus(task), statusWidth);
-		const { icon, color } = getStatusStyle(task.status, isTerminalStatus(task.status, options.statuses));
+		const { icon, color } = getStatusStyle(
+			task.status,
+			isTerminalStatus(task.status, options.statuses),
+			options.statusStyles,
+		);
 		return `${wrapStatusColor(icon, color)} `;
 	}
 

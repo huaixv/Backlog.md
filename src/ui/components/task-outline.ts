@@ -1,5 +1,5 @@
 import blessed, { box, visibleWidth } from "neo-neo-bblessed";
-import type { Task } from "../../types/index.ts";
+import type { StatusStyles, Task } from "../../types/index.ts";
 import { summarizeSubtaskProgress, type TaskHierarchy } from "../../utils/task-subtasks.ts";
 import { isTerminalStatus } from "../../utils/terminal-status.ts";
 import { wrapTaggedLines } from "../footer-content.ts";
@@ -12,6 +12,7 @@ import { createPopupChrome, createScrollableViewport } from "./filter-popup.ts";
 export interface TaskOutline {
 	hierarchy: TaskHierarchy;
 	statuses: readonly string[];
+	statusStyles?: StatusStyles;
 }
 
 export function hasRelations(task: Task, { hierarchy }: TaskOutline): boolean {
@@ -24,7 +25,11 @@ function progress(task: Task, { hierarchy, statuses }: TaskOutline): string {
 }
 
 function label(task: Task, outline: TaskOutline): string {
-	const status = formatColoredStatus(task.status, isTerminalStatus(task.status, outline.statuses));
+	const status = formatColoredStatus(
+		task.status,
+		isTerminalStatus(task.status, outline.statuses),
+		outline.statusStyles,
+	);
 	return `${status} {bold}${task.id}{/bold} - ${blessed.helpers.escape(task.title)}`;
 }
 

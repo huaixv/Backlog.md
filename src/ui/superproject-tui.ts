@@ -28,7 +28,7 @@ import {
 } from "./components/filter-popup.ts";
 import { openTextPromptPopup } from "./components/text-prompt-popup.ts";
 import { parseFooterHitZones } from "./footer-content.ts";
-import { getStatusIcon } from "./status-icon.ts";
+import { getStatusStyle, wrapStatusColor } from "./status-icon.ts";
 import { runSuperprojectOverviewTui } from "./superproject-overview-tui.ts";
 import { openSubprojectUnifiedSession } from "./superproject-session.ts";
 import { getTuiTheme, ROUNDED_BORDER } from "./theme.ts";
@@ -58,7 +58,7 @@ async function formatScopedTaskPreview(entry: ScopedTask, workspaceRoot: string)
 	const header = `Project: ${entry.projectName} (${entry.treePath})\n${"-".repeat(52)}\n`;
 	try {
 		const detail = await loadTaskDetail(new Core(entry.root, { workspaceRoot }), entry.task);
-		return header + formatTaskPlainText(detail);
+		return header + formatTaskPlainText(detail, { statusStyles: entry.statusStyles });
 	} catch {
 		return `${header}${entry.task.id} [${entry.task.status}] - ${entry.task.title}\n\n${taskWithDetails(entry.task).description ?? ""}`;
 	}
@@ -197,7 +197,12 @@ export async function runSuperprojectTasksTui(
 
 		const renderListItems = () => {
 			const formatted = rows.map((entry) => {
-				const icon = getStatusIcon(entry.task.status, isTerminalStatus(entry.task.status, entry.statuses));
+				const style = getStatusStyle(
+					entry.task.status,
+					isTerminalStatus(entry.task.status, entry.statuses),
+					entry.statusStyles,
+				);
+				const icon = entry.statusStyles ? wrapStatusColor(style.icon, style.color) : style.icon;
 				const tag = formatScopeTag({ id: entry.subproject, treePath: entry.treePath });
 				return ` ${icon} {bold}${entry.task.id}{/bold} ${entry.task.title} {gray-fg}${tag}{/gray-fg}`;
 			});
@@ -361,7 +366,11 @@ async function formatSearchHitPreview(hit: ScopedSearchHit, workspaceRoot: strin
 		if (type === "task") {
 			const tasks = await core.queryTasks();
 			const task = await core.getTaskWithSubtasks(id, tasks, { refreshCrossBranch: false });
-			if (task) return header + formatTaskPlainText(await loadTaskDetail(core, task));
+			if (task) {
+				const config = await core.fs.loadConfig();
+				const detail = await loadTaskDetail(core, task);
+				return header + formatTaskPlainText(detail, { statusStyles: config?.statusStyles });
+			}
 		} else if (type === "document") {
 			const doc = await core.getDocument(id);
 			if (doc) return `${header}${doc.title}\n\n${documentBodyForDisplay(doc)}`;

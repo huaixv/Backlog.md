@@ -287,6 +287,7 @@ export async function runUnifiedView(options: UnifiedViewOptions): Promise<strin
 			await renderBoardTui(baseTasks, loaded.statuses, "horizontal", config?.maxColumnWidth || 20, {
 				projectName: config?.projectName,
 				hideEmptyColumns: config?.hideEmptyColumns,
+				statusStyles: config?.statusStyles,
 				milestoneMode: options.milestoneMode,
 				milestoneEntities,
 			});

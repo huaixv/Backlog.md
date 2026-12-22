@@ -3,7 +3,7 @@ import type { Dirent } from "node:fs";
 import { link, lstat, mkdir, open, readdir, readFile, realpath, rename, stat, unlink } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import lockfile from "proper-lockfile";
-import { isMap, isScalar, parseDocument as parseYamlDocument } from "yaml";
+import { isAlias, isMap, isScalar, parseDocument as parseYamlDocument } from "yaml";
 import { DEFAULT_DIRECTORIES, DEFAULT_FILES, DEFAULT_STATUSES } from "../constants/index.ts";
 import { moveWithoutReplacing } from "../core/archived-task-move.ts";
 import { findMilestoneRestoreConflict } from "../core/milestone-lifecycle.ts";
@@ -68,6 +68,7 @@ import {
 	idForFilename,
 	normalizeId,
 } from "../utils/prefix-config.ts";
+import { normalizeStatusStyles } from "../utils/status-style.ts";
 import { canonicalTaskId } from "../utils/task-id.ts";
 import {
 	AmbiguousTaskIdError,
@@ -3052,6 +3053,7 @@ ${description || `Milestone: ${title}`}`,
 			...config,
 			...(this.configSource === "root" ? { backlogDirectory: this.resolvedBacklogDirName } : {}),
 			definitionOfDone: this.normalizeDefinitionOfDone(config.definitionOfDone),
+			statusStyles: this.normalizeStatusStyles(config.statusStyles),
 		};
 		if (this.configSource === "folder") {
 			delete normalizedConfig.backlogDirectory;
@@ -3132,6 +3134,25 @@ ${description || `Milestone: ${title}`}`,
 
 		const parseListValue = (key: ConfigListKey) => readConfigListValue(parsedMap, key, this.resolvedConfigPath);
 		config.statuses = parseListValue("statuses");
+		const styleNode = document.get("status_styles", true);
+		const styleMap = isAlias(styleNode) ? styleNode.resolve(document) : styleNode;
+		if (isMap(styleMap)) {
+			// Check YAML pairs before conversion collapses repeated names.
+			const names = styleMap.items.map(({ key }) =>
+				String(isScalar(key) ? key.value : key)
+					.trim()
+					.toLowerCase(),
+			);
+			if (new Set(names).size !== names.length) {
+				throw configValueError(
+					this.resolvedConfigPath,
+					"status_styles",
+					"Status names must be unique after trimming and lowercasing.",
+					"Remove duplicate status names and retry.",
+				);
+			}
+		}
+		config.statusStyles = this.normalizeStatusStyles(document.toJS()?.status_styles);
 		config.decisionStatuses = parseListValue("decision_statuses");
 		config.labels = parseListValue("labels");
 		config.types = parseListValue("types");
@@ -3191,6 +3212,7 @@ ${description || `Milestone: ${title}`}`,
 			defaultAssignee: config.defaultAssignee,
 			defaultReporter: config.defaultReporter,
 			statuses: config.statuses || [...DEFAULT_STATUSES],
+			statusStyles: config.statusStyles,
 			decisionStatuses: config.decisionStatuses,
 			labels: config.labels || [],
 			types: config.types,
@@ -3254,6 +3276,19 @@ ${description || `Milestone: ${title}`}`,
 			normalized.push(cleaned);
 		}
 		return normalized;
+	}
+
+	private normalizeStatusStyles(value: unknown): BacklogConfig["statusStyles"] {
+		try {
+			return normalizeStatusStyles(value);
+		} catch (error) {
+			throw configValueError(
+				this.resolvedConfigPath,
+				"status_styles",
+				(error as Error).message,
+				"Edit status_styles and retry.",
+			);
+		}
 	}
 
 	private normalizeDefinitionOfDone(definitionOfDone: unknown): string[] | undefined {

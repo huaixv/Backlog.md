@@ -218,6 +218,52 @@ describe("Backlog TUI 2.0 9-tab shell, mouse parity, and terminal-adaptive theme
 		expect(tuiFg("Backlog", mono.accent)).toBe("Backlog");
 	});
 
+	it.each([false, true])("keeps literal status names in board headings with styles enabled=%s", async (styled) => {
+		const status = "{bold}Review{/bold}";
+		const config = await core.fs.loadConfig();
+		if (!config) throw new Error("Missing test config");
+		await core.fs.saveConfig({
+			...config,
+			statuses: ["To Do", status, "Done"],
+			statusStyles: styled ? { [status]: { icon: "!", color: "magenta" } } : undefined,
+		});
+		await core.createTaskFromInput({ title: "Review work", status }, false);
+		const harness = createHeadlessHarness(140, 40);
+		const shell = runBacklogTuiShell({ core, initialTab: "kanban", screen: harness.screen, exitOnQuit: false });
+		try {
+			await harness.waitFor(() => harness.getText().includes(`${status} (1)`));
+		} finally {
+			harness.typeText("q");
+			await shell;
+			harness.destroy();
+		}
+	});
+
+	it("uses configured status icons in the board, detail, task list, and overview", async () => {
+		const config = await core.fs.loadConfig();
+		if (!config) throw new Error("Missing test config");
+		await core.fs.saveConfig({ ...config, statusStyles: { "in progress": { icon: "!", color: "magenta" } } });
+		await core.createTaskFromInput({ title: "Styled task", status: "In Progress" }, false);
+		const harness = createHeadlessHarness(140, 40);
+		const shell = runBacklogTuiShell({ core, initialTab: "kanban", screen: harness.screen, exitOnQuit: false });
+		try {
+			await harness.waitFor(() => harness.getText().includes("! In Progress"));
+			harness.typeText("\x1b[C");
+			harness.press("enter");
+			await harness.waitFor(() => harness.getText().includes("! In Progress TASK-1 - Styled task"));
+			harness.press("escape");
+			await harness.waitFor(() => !harness.getText().includes("! In Progress TASK-1 - Styled task"));
+			harness.typeText("3");
+			await harness.waitFor(() => harness.isTopTabActive("[3]Tasks") && harness.getText().includes("! In Progress"));
+			harness.typeText("1");
+			await harness.waitFor(() => harness.isTopTabActive("[1]Overview") && harness.getText().includes("! TASK-1"));
+		} finally {
+			harness.typeText("q");
+			await shell;
+			harness.destroy();
+		}
+	});
+
 	it("shows the dependency title and readiness from the selected branch task's commit", async () => {
 		await $`git init -b main`.cwd(testDir).quiet();
 		const config = await core.fs.loadConfig();

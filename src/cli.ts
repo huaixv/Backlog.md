@@ -3337,7 +3337,11 @@ async function handleSuperprojectTaskView(
 		return;
 	}
 	if (outputMode === "plain") {
-		console.log(formatTaskPlainText(await loadTaskDetail(resolved.core, resolved.task)));
+		console.log(
+			formatTaskPlainText(await loadTaskDetail(resolved.core, resolved.task), {
+				statusStyles: (await resolved.core.fs.loadConfig())?.statusStyles,
+			}),
+		);
 		return;
 	}
 	const { openSubprojectUnifiedSession } = await import("./ui/superproject-session.ts");
@@ -3381,7 +3385,11 @@ addHelpSchema(taskCmd.command("view <taskId>"), {
 		}
 
 		if (outputMode === "plain") {
-			console.log(formatTaskPlainText(await loadTaskDetail(core, task)));
+			console.log(
+				formatTaskPlainText(await loadTaskDetail(core, task), {
+					statusStyles: (await core.fs.loadConfig())?.statusStyles,
+				}),
+			);
 			return;
 		}
 
@@ -3572,7 +3580,11 @@ taskCmd
 		}
 
 		if (outputMode === "plain") {
-			console.log(formatTaskPlainText(await loadTaskDetail(core, task)));
+			console.log(
+				formatTaskPlainText(await loadTaskDetail(core, task), {
+					statusStyles: (await core.fs.loadConfig())?.statusStyles,
+				}),
+			);
 			return;
 		}
 
@@ -3596,7 +3608,11 @@ async function viewDraftById(core: Core, taskId: string, options?: { plain?: boo
 		}
 		const usePlainOutput = isPlainRequested(options) || shouldAutoPlain;
 		if (usePlainOutput) {
-			console.log(formatTaskPlainText(await loadTaskDetail(core, draft)));
+			console.log(
+				formatTaskPlainText(await loadTaskDetail(core, draft), {
+					statusStyles: (await core.fs.loadConfig())?.statusStyles,
+				}),
+			);
 			return;
 		}
 		await viewTaskEnhanced(draft, { startWithDetailFocus: true, core });

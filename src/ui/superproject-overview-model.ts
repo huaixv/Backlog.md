@@ -7,12 +7,13 @@ import {
 import { mapWorkspaceProjects, readWorkspaceProjects, type WorkspaceProject } from "../file-system/workspace.ts";
 import { formatDecisionPlainText } from "../formatters/decision-plain-text.ts";
 import { taskWithDetails } from "../markdown/task-body.ts";
-import type { Decision, Task } from "../types/index.ts";
+import type { Decision, StatusStyles, Task } from "../types/index.ts";
 import { isLeafOrRecordProject, relativeLineageLabel, subtreeProjectsOfScope } from "../utils/subproject-tree.ts";
 import { newestOpenQuestion } from "../utils/task-questions.ts";
 import { createStatusResolver, isTerminalStatus } from "../utils/terminal-status.ts";
 import type { FilterPopupChoice } from "./components/filter-popup.ts";
 import { type OverviewLabel, plainOverviewLabel } from "./overview-row.ts";
+import { getStatusStyle, wrapStatusColor } from "./status-icon.ts";
 
 export async function buildSubprojectSwitcherChoices(workspaceRoot: string): Promise<FilterPopupChoice[]> {
 	const entries = await readWorkspaceProjects(workspaceRoot);
@@ -36,6 +37,7 @@ export interface OverviewNodeSnapshot {
 	entry: WorkspaceProject;
 	projectName: string;
 	statuses: string[];
+	statusStyles?: StatusStyles;
 	openTasks: number;
 	doneTasks: number;
 	totalTasks: number;
@@ -82,6 +84,7 @@ async function loadNodeSnapshot(entry: WorkspaceProject): Promise<OverviewNodeSn
 			entry,
 			projectName: entry.name ?? data.config.projectName ?? entry.id,
 			statuses,
+			statusStyles: data.config.statusStyles,
 			openTasks: data.openTasks,
 			doneTasks,
 			totalTasks: data.tasks.length,
@@ -97,6 +100,11 @@ async function loadNodeSnapshot(entry: WorkspaceProject): Promise<OverviewNodeSn
 }
 
 function formatRepoPreview(snap: OverviewNodeSnapshot, lineage: string): string {
+	const taskIcon = (task: Task, fallback: string): string => {
+		if (!snap.statusStyles) return fallback;
+		const style = getStatusStyle(task.status, isTerminalStatus(task.status, snap.statuses), snap.statusStyles);
+		return wrapStatusColor(style.icon, style.color);
+	};
 	const lines: string[] = [
 		`{bold}${lineage} (${snap.entry.id}){/bold}`,
 		`Path: ${snap.entry.relativePath ?? snap.entry.path}`,
@@ -108,7 +116,7 @@ function formatRepoPreview(snap: OverviewNodeSnapshot, lineage: string): string 
 		lines.push("  Nothing in progress");
 	} else {
 		for (const task of snap.inProgress) {
-			lines.push(`  ◒ ${task.id} - ${task.title}`);
+			lines.push(`  ${taskIcon(task, "◒")} ${task.id} - ${task.title}`);
 		}
 	}
 	lines.push("", "{bold}Ready Up Next:{/bold}");
@@ -116,7 +124,7 @@ function formatRepoPreview(snap: OverviewNodeSnapshot, lineage: string): string 
 		lines.push("  No tasks ready up next");
 	} else {
 		for (const task of snap.upNext) {
-			lines.push(`  ○ ${task.id} - ${task.title}`);
+			lines.push(`  ${taskIcon(task, "○")} ${task.id} - ${task.title}`);
 		}
 	}
 	lines.push("", "Press Enter to open this project's Kanban Board.");

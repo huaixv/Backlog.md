@@ -8,7 +8,7 @@ import {
 import { type Core, createRuntimeCore } from "../core/backlog.ts";
 import { needsCompletionOverride, TaskCompletionConflict } from "../core/task-completion.ts";
 import { loadTaskDetail } from "../core/task-detail.ts";
-import type { LabelMatchMode, Milestone, Task, TaskCreateInput } from "../types/index.ts";
+import type { LabelMatchMode, Milestone, StatusStyles, Task, TaskCreateInput } from "../types/index.ts";
 import { copyToClipboard } from "../utils/clipboard.ts";
 import { areLabelSelectionsEqual, collectAvailableLabels } from "../utils/label-filter.ts";
 import { createMilestoneFilterValueResolver } from "../utils/milestone-filter.ts";
@@ -40,7 +40,7 @@ import {
 	getBoardFooterContent,
 	parseFooterHitZones,
 } from "./footer-content.ts";
-import { getStatusIcon } from "./status-icon.ts";
+import { getStatusStyle, wrapStatusColor } from "./status-icon.ts";
 import { archiveTaskFromTui, formatArchiveNotice, formatEditTaskOutcomeNotice } from "./task-lifecycle.ts";
 import { createTaskRowFormatter } from "./task-row.ts";
 import {
@@ -161,8 +161,16 @@ export function prepareBoardColumns(
 	});
 }
 
-function formatColumnLabel(status: string, count: number, configuredStatuses: string[]): string {
-	return `\u00A0${getStatusIcon(status, isTerminalStatus(status, configuredStatuses))} ${status || "No Status"} (${count})\u00A0`;
+function formatColumnLabel(
+	status: string,
+	count: number,
+	configuredStatuses: string[],
+	statusStyles?: StatusStyles,
+): string {
+	const { icon, color } = getStatusStyle(status, isTerminalStatus(status, configuredStatuses), statusStyles);
+	const statusName = blessed.helpers.escape(status || "No Status");
+	const label = `\u00A0${icon} ${statusName} (${count})\u00A0`;
+	return statusStyles ? wrapStatusColor(label, color) : label;
 }
 
 /**
@@ -290,6 +298,7 @@ export async function renderBoardTui(
 		milestoneEntities?: Milestone[];
 		startupWarning?: string;
 		dateFormat?: string;
+		statusStyles?: StatusStyles;
 		hideEmptyColumns?: boolean;
 		projectName?: string;
 		createTask?: (input: TaskCreateInput) => Promise<Task>;
@@ -661,7 +670,13 @@ export async function renderBoardTui(
 					mouse: true,
 					border: ROUNDED_BORDER,
 					style: { bg: "default", border: { fg: theme.borderMuted } },
-					label: formatColumnLabel(columnData.status, columnData.tasks.length, configuredWorkflowStatuses),
+					tags: true,
+					label: formatColumnLabel(
+						columnData.status,
+						columnData.tasks.length,
+						configuredWorkflowStatuses,
+						options?.statusStyles,
+					),
 				}) as BoxInterface;
 
 				const taskList = list({
@@ -854,7 +869,12 @@ export async function renderBoardTui(
 				column.highlightedIndex = undefined;
 				column.list.setItems(renderedItems.rich);
 				column.box.setLabel?.(
-					formatColumnLabel(columnData.status, columnData.tasks.length, configuredWorkflowStatuses),
+					formatColumnLabel(
+						columnData.status,
+						columnData.tasks.length,
+						configuredWorkflowStatuses,
+						options?.statusStyles,
+					),
 				);
 			});
 			restoreSelection(selectedTaskId);
@@ -1095,7 +1115,11 @@ export async function renderBoardTui(
 		const renderView = (preferredTaskId?: string) => {
 			renderingView = true;
 			try {
-				outline = { hierarchy: createTaskHierarchy(currentTasks), statuses: configuredWorkflowStatuses };
+				outline = {
+					hierarchy: createTaskHierarchy(currentTasks),
+					statuses: configuredWorkflowStatuses,
+					statusStyles: options?.statusStyles,
+				};
 				const nextCardHeight = getTerminalWidth() <= 100 ? 2 : 1;
 				const heightChanged = nextCardHeight !== cardHeight;
 				cardHeight = nextCardHeight;
@@ -1496,6 +1520,7 @@ export async function renderBoardTui(
 				dateFormat: options?.dateFormat,
 				configuredPriorities: options?.priorities,
 				configuredStatuses: configuredWorkflowStatuses,
+				statusStyles: options?.statusStyles,
 				onDismiss: dismissFromPopup,
 			});
 			if (!popup) {

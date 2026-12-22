@@ -7,6 +7,7 @@ import type {
 	DocumentSearchResult,
 	SearchResult,
 	SearchResultType,
+	StatusStyles,
 	Task,
 } from "../types/index.ts";
 import { documentSelector } from "../utils/document-id.ts";
@@ -49,6 +50,7 @@ export interface ScopedTask {
 	projectName: string;
 	root: string;
 	statuses: string[];
+	statusStyles?: StatusStyles;
 	task: TaskListItem;
 }
 
@@ -350,6 +352,7 @@ export async function collectSuperprojectTasks(
 			projectName: project.name ?? config?.projectName ?? project.id,
 			root: project.root,
 			statuses: config?.statuses ?? [],
+			statusStyles: config?.statusStyles,
 			task,
 		}));
 	});

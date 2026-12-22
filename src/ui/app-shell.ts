@@ -346,6 +346,7 @@ async function mountEmbeddedKanban(args: {
 			availableLabels,
 			availableMilestones: session.availableMilestoneTitles,
 			priorities: cfg?.priorities,
+			statusStyles: cfg?.statusStyles,
 			sort: args.sort,
 			types: cfg?.types,
 			onFilterChange: (next) => {

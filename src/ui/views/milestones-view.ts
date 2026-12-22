@@ -6,7 +6,7 @@ import {
 	MilestoneHandlers,
 	milestoneKey,
 } from "../../core/milestones.ts";
-import type { Milestone, MilestoneBucket, Task } from "../../types/index.ts";
+import type { Milestone, MilestoneBucket, StatusStyles, Task } from "../../types/index.ts";
 import { NO_MILESTONE_FILTER_VALUE } from "../../utils/milestone-filter.ts";
 import { isTerminalStatus } from "../../utils/terminal-status.ts";
 import { formatUtcDateForDisplay } from "../../utils/utc-date-display.ts";
@@ -15,7 +15,7 @@ import { openConfirmPopup } from "../components/confirm-popup.ts";
 import { openSingleSelectFilterPopup } from "../components/filter-popup.ts";
 import { openTextPromptPopup } from "../components/text-prompt-popup.ts";
 import { formatShellKeyHints } from "../footer-content.ts";
-import { getStatusIcon } from "../status-icon.ts";
+import { getStatusStyle, wrapStatusColor } from "../status-icon.ts";
 import { getTuiTheme, ROUNDED_BORDER, tuiFg } from "../theme.ts";
 import type { BoxInterface, ElementInterface, ListInterface } from "../tui.ts";
 import { createScopedKeyBinder, type MountedTabController, type ShellTabContext } from "./view-types.ts";
@@ -124,6 +124,7 @@ export async function mountMilestonesTab(ctx: ShellTabContext): Promise<MountedT
 	let entries: DisplayMilestoneEntry[] = [];
 	let activeMilestones: Milestone[] = [];
 	let statuses: string[] = ["To Do", "In Progress", "Done"];
+	let statusStyles: StatusStyles | undefined;
 	let currentBucketTasks: Task[] = [];
 
 	const setPaneFocus = (pane: "milestones" | "tasks") => {
@@ -234,7 +235,8 @@ export async function mountMilestonesTab(ctx: ShellTabContext): Promise<MountedT
 		} else {
 			milestoneTaskList.setItems(
 				bucket.tasks.map((t) => {
-					const icon = getStatusIcon(t.status, isTerminalStatus(t.status, statuses));
+					const style = getStatusStyle(t.status, isTerminalStatus(t.status, statuses), statusStyles);
+					const icon = statusStyles ? wrapStatusColor(style.icon, style.color) : style.icon;
 					return ` ${icon} {bold}${t.id}{/bold} - ${t.title} ${tuiFg(`[${t.status}]`, theme.muted)}`;
 				}),
 			);
@@ -258,6 +260,7 @@ export async function mountMilestonesTab(ctx: ShellTabContext): Promise<MountedT
 		]);
 		activeMilestones = fileMilestones;
 		statuses = config?.statuses ?? ["To Do", "In Progress", "Done"];
+		statusStyles = config?.statusStyles;
 
 		if (filterMode === "archived") {
 			entries = archivedMilestones.map((entity) => ({ kind: "archived", entity }));

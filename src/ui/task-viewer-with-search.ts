@@ -23,7 +23,7 @@ import {
 	formatTaskPlainText,
 } from "../formatters/task-plain-text.ts";
 import { taskWithDetails } from "../markdown/task-body.ts";
-import { isReadOnlyTask, type LabelMatchMode, type Milestone, type Task } from "../types/index.ts";
+import { isReadOnlyTask, type LabelMatchMode, type Milestone, type StatusStyles, type Task } from "../types/index.ts";
 import { copyToClipboard } from "../utils/clipboard.ts";
 import { areLabelSelectionsEqual, collectAvailableLabels } from "../utils/label-filter.ts";
 import {
@@ -397,6 +397,7 @@ export async function viewTaskEnhanced(
 	);
 
 	let dateFormat: string | undefined;
+	let statusStyles: StatusStyles | undefined;
 	let projectName: string | undefined;
 
 	if (options.tasks) {
@@ -408,6 +409,7 @@ export async function viewTaskEnhanced(
 		priorityOptions = getPriorityOptions(config);
 		configuredTaskTypes = getTaskTypeValues(config);
 		dateFormat = config?.dateFormat;
+		statusStyles = config?.statusStyles;
 		projectName = config?.projectName;
 	} else {
 		// Need to load tasks - show loading screen
@@ -420,6 +422,7 @@ export async function viewTaskEnhanced(
 			priorityOptions = getPriorityOptions(config);
 			configuredTaskTypes = getTaskTypeValues(config);
 			dateFormat = config?.dateFormat;
+			statusStyles = config?.statusStyles;
 			projectName = config?.projectName;
 
 			loadingScreen?.update("Loading tasks from branches...");
@@ -502,7 +505,7 @@ export async function viewTaskEnhanced(
 	);
 	let startOnFirstRow = options.startOnFirstRow ?? filtersActive;
 
-	let outline: TaskOutline = { hierarchy: createTaskHierarchy(allTasks), statuses };
+	let outline: TaskOutline = { hierarchy: createTaskHierarchy(allTasks), statuses, statusStyles };
 
 	// Find the initial selected task
 	let currentSelectedTask = task;
@@ -817,13 +820,14 @@ export async function viewTaskEnhanced(
 			dateFormat,
 			statuses,
 			priorities: priorityOrder,
+			statusStyles,
 		});
 	}
 
 	// Recomputes the rows and refreshes the task list, keeping the selection on the same task. When
 	// that task is no longer among the rows, the selection moves to the first row.
 	function applyFilters() {
-		outline = { hierarchy: createTaskHierarchy(allTasks), statuses };
+		outline = { hierarchy: createTaskHierarchy(allTasks), statuses, statusStyles };
 		filteredTasks = listRows();
 		formatRow = taskRowFormatter();
 		renderFilteredRows();
@@ -1254,6 +1258,7 @@ export async function viewTaskEnhanced(
 				dateFormat,
 				configuredPriorities: priorityOrder,
 				configuredStatuses: statuses,
+				statusStyles,
 			},
 			detailActionStrip.box,
 		);
@@ -1623,6 +1628,7 @@ export async function viewTaskEnhanced(
 				const popup = await createTaskPopup(screen, await loadTaskDetail(core, chosen), {
 					configuredPriorities: priorityOrder,
 					configuredStatuses: statuses,
+					statusStyles,
 					dateFormat,
 					onDismiss: dismissed.resolve,
 				});
@@ -1806,6 +1812,7 @@ export async function viewTaskEnhanced(
 interface TaskDetailContentOptions {
 	outline?: TaskOutline;
 	configuredStatuses?: readonly string[];
+	statusStyles?: StatusStyles;
 	dateFormat?: string;
 	/** The configured priorities, highest first. The priority marker takes its direction from them. */
 	configuredPriorities?: readonly string[];
@@ -1858,7 +1865,7 @@ function generateDetailContent(record: Task | TaskDetail, options: TaskDetailCon
 	const task = taskWithDetails(record);
 	const { dateFormat } = options;
 	const headerContent = [
-		` ${formatColoredStatus(task.status, isTerminalStatus(task.status, options.configuredStatuses ?? DEFAULT_STATUSES))} {bold}{blue-fg}${task.id}{/blue-fg}{/bold} - ${task.title}`,
+		` ${formatColoredStatus(task.status, isTerminalStatus(task.status, options.configuredStatuses ?? DEFAULT_STATUSES), options.statusStyles)} {bold}{blue-fg}${task.id}{/blue-fg}{/bold} - ${task.title}`,
 	];
 
 	// Add cross-branch indicator if task is from another branch
@@ -2151,6 +2158,7 @@ export async function browseTaskOutline(
 			const preview = await createTaskPopup(screen, related, {
 				...options,
 				configuredStatuses: options.outline.statuses,
+				statusStyles: options.outline.statusStyles,
 				onDismiss: dismissed.resolve,
 			});
 			if (!preview) return;

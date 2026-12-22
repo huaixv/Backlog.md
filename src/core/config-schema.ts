@@ -12,6 +12,7 @@ export const CONFIG_GET_KEYS = [
 	"defaultAssignee",
 	"defaultStatus",
 	"statuses",
+	"statusStyles",
 	"decisionStatuses",
 	"labels",
 	"priorities",
@@ -102,6 +103,7 @@ export const CONFIG_SCHEMA: Record<string, ConfigKeyDescriptor> = {
 	onStatusChange: { tier: "cli-only", cliReadable: false, cliMutable: false, browserMutable: false },
 	browserHostname: { tier: "cli-only", cliReadable: false, cliMutable: false, browserMutable: false },
 	statuses: { tier: "managed", cliReadable: true, cliMutable: false, browserMutable: false },
+	statusStyles: { tier: "managed", cliReadable: true, cliMutable: false, browserMutable: false },
 	decisionStatuses: { tier: "managed", cliReadable: true, cliMutable: false, browserMutable: false },
 	labels: { tier: "managed", cliReadable: true, cliMutable: false, browserMutable: false },
 	priorities: { tier: "managed", cliReadable: true, cliMutable: false, browserMutable: false },
@@ -173,6 +175,8 @@ export function formatConfigGetValue(
 			return { ok: true, output: config.defaultStatus || "" };
 		case "statuses":
 			return { ok: true, output: config.statuses.join(", ") };
+		case "statusStyles":
+			return { ok: true, output: JSON.stringify(config.statusStyles ?? {}) };
 		case "decisionStatuses":
 			return { ok: true, output: getDecisionStatusValues(config).join(", ") };
 		case "labels":
@@ -238,6 +242,7 @@ export function formatConfigListLines(config: BacklogConfig, options: { mileston
 		`  defaultAssignee: [${(config.defaultAssignee ?? []).join(", ")}]`,
 		`  defaultStatus: ${config.defaultStatus || "(not set)"}`,
 		`  statuses: [${config.statuses.join(", ")}]`,
+		`  statusStyles: ${JSON.stringify(config.statusStyles ?? {})}`,
 		`  decisionStatuses: [${getDecisionStatusValues(config).join(", ")}]`,
 		`  labels: [${config.labels.join(", ")}]`,
 		`  priorities: [${priorities}]`,
