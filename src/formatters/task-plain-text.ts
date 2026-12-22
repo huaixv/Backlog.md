@@ -3,21 +3,18 @@ import type { ChecklistItemNumbers, Task, TaskDecisionNotice, WorkflowHistoryEnt
 import type { ChecklistItem } from "../ui/checklist.ts";
 import { transformCodePathsPlain } from "../ui/code-path.ts";
 import { formatStatusWithIcon } from "../ui/status-icon.ts";
+import { formatTerminalDateForDisplay, type TerminalDateDisplayOptions } from "../utils/display-timezone.ts";
 import { formatPriorityLabel } from "../utils/priority-config.ts";
 import { sortByTaskId } from "../utils/task-sorting.ts";
-import {
-	formatUtcDateForDisplay,
-	formatUtcDateForPlainText,
-	type UtcDateDisplayOptions,
-} from "../utils/utc-date-display.ts";
 import { formatDependencyGraphLines } from "./dependency-graph-text.ts";
 
 export type TaskPlainTextOptions = {
 	filePathOverride?: string;
+	displayTimezone?: string;
 };
 
-export function formatDateForDisplay(dateStr: string, options: UtcDateDisplayOptions = {}): string {
-	return formatUtcDateForDisplay(dateStr, options);
+export function formatDateForDisplay(dateStr: string, options: TerminalDateDisplayOptions = {}): string {
+	return formatTerminalDateForDisplay(dateStr, options);
 }
 
 function buildChecklistItems(items: Task["acceptanceCriteriaItems"]): ChecklistItem[] {
@@ -63,10 +60,15 @@ function formatSubtaskLines(subtasks: Array<{ id: string; title: string }>): str
 	return sorted.map((subtask) => `- ${subtask.id} - ${subtask.title}`);
 }
 
-function formatEntryHeader(label: string, entry: { author?: string; createdDate: string }): string {
+function formatEntryHeader(
+	label: string,
+	entry: { author?: string; createdDate: string },
+	displayTimezone?: string,
+): string {
 	const parts = [label];
 	if (entry.author) parts.push(entry.author);
-	if (entry.createdDate) parts.push(formatUtcDateForPlainText(entry.createdDate));
+	if (entry.createdDate)
+		parts.push(formatTerminalDateForDisplay(entry.createdDate, { displayTimezone, appendUtcLabel: true }));
 	return parts.join(" - ");
 }
 
@@ -122,10 +124,11 @@ function formatPrimaryMetadataLine(task: TaskDetail): string {
 	return parts.join(" | ");
 }
 
-function formatDatesLine(task: Task): string {
-	const parts = [`Created: ${formatUtcDateForPlainText(task.createdDate)}`];
+function formatDatesLine(task: Task, displayTimezone?: string): string {
+	const options = { displayTimezone, appendUtcLabel: true };
+	const parts = [`Created: ${formatTerminalDateForDisplay(task.createdDate, options)}`];
 	if (task.updatedDate) {
-		parts.push(`Updated: ${formatUtcDateForPlainText(task.updatedDate)}`);
+		parts.push(`Updated: ${formatTerminalDateForDisplay(task.updatedDate, options)}`);
 	}
 	if (task.dueDate) {
 		// A due date is a plain day: no time to mark UTC, and no timezone meaning to explain.
@@ -145,7 +148,7 @@ export function formatTaskPlainText(task: TaskDetail, options: TaskPlainTextOpti
 
 	lines.push(`# ${task.id} - ${task.title}`);
 	lines.push(formatPrimaryMetadataLine(task));
-	lines.push(formatDatesLine(task));
+	lines.push(formatDatesLine(task, options.displayTimezone));
 
 	if (task.labels?.length) {
 		lines.push(`Labels: ${task.labels.join(", ")}`);
@@ -241,9 +244,15 @@ export function formatTaskPlainText(task: TaskDetail, options: TaskPlainTextOpti
 	if (task.questions?.length) {
 		lines.push("## Questions and Answers");
 		for (const question of task.questions) {
-			lines.push(formatEntryHeader(`Q${question.index}`, question), transformCodePathsPlain(question.body));
+			lines.push(
+				formatEntryHeader(`Q${question.index}`, question, options.displayTimezone),
+				transformCodePathsPlain(question.body),
+			);
 			if (question.answer) {
-				lines.push(formatEntryHeader("Answer", question.answer), transformCodePathsPlain(question.answer.body));
+				lines.push(
+					formatEntryHeader("Answer", question.answer, options.displayTimezone),
+					transformCodePathsPlain(question.answer.body),
+				);
 				if (question.decisionId) {
 					const linked = task.questionDecisionLinks?.[question.index];
 					lines.push(linked ? `Project decision: ${linked}` : "Project decision unavailable");
@@ -259,7 +268,7 @@ export function formatTaskPlainText(task: TaskDetail, options: TaskPlainTextOpti
 	if (comments.length > 0) {
 		lines.push("## Comments");
 		for (const comment of comments) {
-			lines.push(formatEntryHeader(`#${comment.index}`, comment));
+			lines.push(formatEntryHeader(`#${comment.index}`, comment, options.displayTimezone));
 			lines.push(transformCodePathsPlain(comment.body.trim()));
 			lines.push("");
 		}
@@ -274,7 +283,7 @@ export function formatTaskPlainText(task: TaskDetail, options: TaskPlainTextOpti
 
 	if (task.workflowHistory?.length) {
 		lines.push("## Workflow History");
-		lines.push(...task.workflowHistory.map(formatWorkflowHistoryLine));
+		lines.push(...task.workflowHistory.map((entry) => formatWorkflowHistoryLine(entry, options.displayTimezone)));
 		lines.push("");
 	}
 
@@ -289,12 +298,12 @@ function formatItemNumbers(label: string, numbers: ChecklistItemNumbers): string
 }
 
 /** For example: `- 2026-12-14 20:23 (UTC): Status: To Do -> In Progress | Checked: AC #1, #2` */
-function formatWorkflowHistoryLine(entry: WorkflowHistoryEntry): string {
+function formatWorkflowHistoryLine(entry: WorkflowHistoryEntry, displayTimezone?: string): string {
 	const changes: string[] = [];
 	if (entry.status !== undefined) {
 		changes.push(`Status: ${entry.from === undefined ? entry.status : `${entry.from} -> ${entry.status}`}`);
 	}
 	if (entry.checked) changes.push(formatItemNumbers("Checked", entry.checked));
 	if (entry.unchecked) changes.push(formatItemNumbers("Unchecked", entry.unchecked));
-	return `- ${formatUtcDateForPlainText(entry.at)}: ${changes.join(" | ")}`;
+	return `- ${formatTerminalDateForDisplay(entry.at, { displayTimezone, appendUtcLabel: true })}: ${changes.join(" | ")}`;
 }

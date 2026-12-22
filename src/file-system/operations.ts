@@ -44,6 +44,7 @@ import {
 } from "../utils/backlog-directory.ts";
 import { normalizeBrowserHostname } from "../utils/browser-host.ts";
 import { decisionIdKey, decisionIdsEqual, findDecisionById } from "../utils/decision-id.ts";
+import { validateDisplayTimezone } from "../utils/display-timezone.ts";
 import {
 	documentIdKey,
 	documentIdsEqual,
@@ -3048,6 +3049,7 @@ ${description || `Milestone: ${title}`}`,
 	}
 
 	async saveConfig(config: BacklogConfig): Promise<void> {
+		if (config.displayTimezone !== undefined) validateDisplayTimezone(config.displayTimezone);
 		const normalizedConfig: BacklogConfig = {
 			...config,
 			...(this.configSource === "root" ? { backlogDirectory: this.resolvedBacklogDirName } : {}),
@@ -3165,6 +3167,20 @@ ${description || `Milestone: ${title}`}`,
 		config.defaultReporter = readString("default_reporter");
 		config.defaultStatus = readString("default_status");
 		config.dateFormat = readString("date_format");
+		if (parsedMap.has("display_timezone")) {
+			const value = parsedMap.get("display_timezone");
+			try {
+				validateDisplayTimezone(value);
+			} catch (error) {
+				throw configValueError(
+					this.resolvedConfigPath,
+					"display_timezone",
+					(error as Error).message,
+					"Use UTC, local, or an IANA timezone such as Asia/Singapore.",
+				);
+			}
+			config.displayTimezone = value;
+		}
 		config.maxColumnWidth = readNumber("max_column_width");
 		config.defaultEditor = readString("default_editor");
 		config.autoOpenBrowser = readBoolean("auto_open_browser");
@@ -3199,6 +3215,7 @@ ${description || `Milestone: ${title}`}`,
 			definitionOfDone: config.definitionOfDone,
 			defaultStatus: config.defaultStatus,
 			dateFormat: config.dateFormat || "yyyy-mm-dd",
+			displayTimezone: config.displayTimezone,
 			maxColumnWidth: config.maxColumnWidth,
 			defaultEditor: config.defaultEditor,
 			autoOpenBrowser: config.autoOpenBrowser,

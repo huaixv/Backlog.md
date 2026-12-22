@@ -25,6 +25,7 @@ export interface ProjectOverview {
 	taskPrefix: string;
 	/** The project's configured format for the dates the Overview shows. */
 	dateFormat: string;
+	displayTimezone?: string;
 	workflow: string[];
 	statusCounts: Map<string, number>;
 	openTasks?: number;
@@ -40,7 +41,8 @@ export interface ProjectOverview {
 }
 
 export interface ComputeProjectOverviewInput {
-	config: Pick<BacklogConfig, "statuses" | "dateFormat" | "priorities"> & Parameters<typeof getPrefixForType>[1];
+	config: Pick<BacklogConfig, "statuses" | "dateFormat" | "displayTimezone" | "priorities"> &
+		Parameters<typeof getPrefixForType>[1];
 	tasks: readonly OverviewTask[];
 	openTasks?: number;
 	statusCounts: Iterable<[string, number]>;
@@ -107,6 +109,7 @@ export function computeProjectOverview(
 		branch: input.branch,
 		taskPrefix: getPrefixForType(EntityType.Task, input.config),
 		dateFormat: input.config.dateFormat,
+		displayTimezone: input.config.displayTimezone,
 		workflow: statuses,
 		statusCounts: statusCountMap,
 		openTasks: input.openTasks ?? computedOpen,

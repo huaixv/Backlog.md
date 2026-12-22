@@ -19,6 +19,7 @@ export interface PageProject {
 /** The name and task prefix a project's configuration gives, or "loading" until the configuration has loaded. */
 type ConfiguredProject = { name: string; taskPrefix: string } | "loading";
 const ConfiguredProjectContext = createContext<ConfiguredProject | null>(null);
+const DisplayTimezoneContext = createContext<string | undefined>(undefined);
 
 /** The pages of a project (AppContent) share the name and the task prefix of the configuration they loaded. */
 export function ProjectProvider({ config, children }: { config: BacklogConfig | null; children: ReactNode }) {
@@ -26,7 +27,20 @@ export function ProjectProvider({ config, children }: { config: BacklogConfig | 
 		() => (config ? { name: config.projectName, taskPrefix: getPrefixForType(EntityType.Task, config) } : "loading"),
 		[config],
 	);
-	return <ConfiguredProjectContext.Provider value={configured}>{children}</ConfiguredProjectContext.Provider>;
+	return (
+		<ConfiguredProjectContext.Provider value={configured}>
+			<DisplayTimezoneProvider value={config?.displayTimezone}>{children}</DisplayTimezoneProvider>
+		</ConfiguredProjectContext.Provider>
+	);
+}
+
+/** Workspace records share a timezone preference without borrowing a project's identity. */
+export function DisplayTimezoneProvider({ value, children }: { value?: string; children: ReactNode }) {
+	return <DisplayTimezoneContext.Provider value={value}>{children}</DisplayTimezoneContext.Provider>;
+}
+
+export function useDisplayTimezone(): string | undefined {
+	return useContext(DisplayTimezoneContext);
 }
 
 /**

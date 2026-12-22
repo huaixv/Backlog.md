@@ -358,6 +358,7 @@ async function mountEmbeddedKanban(args: {
 			milestoneEntities: session.milestoneEntities,
 			startupWarning: session.startupWarning,
 			dateFormat: cfg?.dateFormat,
+			displayTimezone: cfg?.displayTimezone,
 			hideEmptyColumns: cfg?.hideEmptyColumns ?? false,
 			projectName: cfg?.projectName,
 			createTask: (input) =>

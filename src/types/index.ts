@@ -638,6 +638,7 @@ export interface BacklogConfig {
 	definitionOfDone?: string[];
 	defaultStatus?: string;
 	dateFormat: string;
+	displayTimezone?: string;
 	maxColumnWidth?: number;
 	defaultEditor?: string;
 	autoOpenBrowser?: boolean;

@@ -48,6 +48,7 @@ export interface StatisticsTaskRef {
 	branch?: string;
 	projectId?: string;
 	projectName?: string;
+	displayTimezone?: string;
 	treePath?: string;
 }
 
@@ -516,6 +517,7 @@ export interface StatisticsSnapshot {
 export interface ProjectStatisticsInput {
 	projectId?: string;
 	projectName?: string;
+	displayTimezone?: string;
 	projectPath?: string;
 	treePath?: string;
 	tasks: Task[];

@@ -165,6 +165,7 @@ import { normalizeProjectBacklogDirectory } from "./utils/backlog-directory.ts";
 import { REMOTE_ACCESS_WARNING } from "./utils/browser-host.ts";
 import { CLEANUP_AGE_OPTIONS } from "./utils/cleanup-age.ts";
 import { onBrowserInterrupt, onLauncherExit } from "./utils/cli-parent.ts";
+import { formatTerminalDateForDisplay } from "./utils/display-timezone.ts";
 import { documentSelector } from "./utils/document-id.ts";
 import {
 	type ContentIdentityReport,
@@ -3337,7 +3338,12 @@ async function handleSuperprojectTaskView(
 		return;
 	}
 	if (outputMode === "plain") {
-		console.log(formatTaskPlainText(await loadTaskDetail(resolved.core, resolved.task)));
+		const config = await resolved.core.filesystem.loadConfig();
+		console.log(
+			formatTaskPlainText(await loadTaskDetail(resolved.core, resolved.task), {
+				displayTimezone: config?.displayTimezone,
+			}),
+		);
 		return;
 	}
 	const { openSubprojectUnifiedSession } = await import("./ui/superproject-session.ts");
@@ -3381,7 +3387,8 @@ addHelpSchema(taskCmd.command("view <taskId>"), {
 		}
 
 		if (outputMode === "plain") {
-			console.log(formatTaskPlainText(await loadTaskDetail(core, task)));
+			const config = await core.filesystem.loadConfig();
+			console.log(formatTaskPlainText(await loadTaskDetail(core, task), { displayTimezone: config?.displayTimezone }));
 			return;
 		}
 
@@ -3572,7 +3579,8 @@ taskCmd
 		}
 
 		if (outputMode === "plain") {
-			console.log(formatTaskPlainText(await loadTaskDetail(core, task)));
+			const config = await core.filesystem.loadConfig();
+			console.log(formatTaskPlainText(await loadTaskDetail(core, task), { displayTimezone: config?.displayTimezone }));
 			return;
 		}
 
@@ -3596,7 +3604,8 @@ async function viewDraftById(core: Core, taskId: string, options?: { plain?: boo
 		}
 		const usePlainOutput = isPlainRequested(options) || shouldAutoPlain;
 		if (usePlainOutput) {
-			console.log(formatTaskPlainText(await loadTaskDetail(core, draft)));
+			const config = await core.filesystem.loadConfig();
+			console.log(formatTaskPlainText(await loadTaskDetail(core, draft), { displayTimezone: config?.displayTimezone }));
 			return;
 		}
 		await viewTaskEnhanced(draft, { startWithDetailFocus: true, core });
@@ -5709,8 +5718,9 @@ addHelpSchema(program.command("cleanup"), {
 
 			console.log(`\nFound ${formatCleanupTaskCount(tasksToMove.length)} to move to Completed:`);
 			for (const task of tasksToMove.slice(0, 5)) {
-				const date = formatUtcDateForDisplay(task.updatedDate || task.createdDate, {
+				const date = formatTerminalDateForDisplay(task.updatedDate || task.createdDate, {
 					dateFormat: config.dateFormat,
+					displayTimezone: config.displayTimezone,
 				});
 				console.log(`  - ${task.id}: ${task.title} (${date})`);
 			}

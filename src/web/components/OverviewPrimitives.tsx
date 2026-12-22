@@ -210,6 +210,7 @@ export function WaitingCells({
 	dateLabel,
 	date,
 	dateFormat,
+	displayTimezone,
 	action,
 }: {
 	mark: ReactNode;
@@ -222,6 +223,7 @@ export function WaitingCells({
 	dateLabel: string;
 	date: string;
 	dateFormat?: string;
+	displayTimezone?: string;
 	action: string;
 }) {
 	const { t } = useI18n();
@@ -245,7 +247,7 @@ export function WaitingCells({
 				</span>
 			)}
 			<span className="overview-date font-mono text-xs text-ink-3">
-				{dateLabel} <StoredDate value={date} dateFormat={dateFormat} compact />
+				{dateLabel} <StoredDate value={date} dateFormat={dateFormat} displayTimezone={displayTimezone} compact />
 			</span>
 			<span className="overview-action justify-self-end rounded-control border border-line px-2 py-1 text-xs font-medium">
 				{action}
@@ -258,6 +260,7 @@ export function CompletedTaskRow({
 	task,
 	workflow,
 	dateFormat,
+	displayTimezone,
 	overviewProject,
 	attribution,
 	projectId,
@@ -265,6 +268,7 @@ export function CompletedTaskRow({
 	task: WorkspaceOverviewTask;
 	workflow: string[];
 	dateFormat?: string;
+	displayTimezone?: string;
 	overviewProject?: string;
 	attribution?: string;
 	projectId?: string;
@@ -289,7 +293,7 @@ export function CompletedTaskRow({
 				<AcceptanceCriteriaProgress task={task} density="list" />
 				{stamp && (
 					<span className="font-mono text-xs text-ink-3">
-						<StoredDate value={stamp} dateFormat={dateFormat} compact />
+						<StoredDate value={stamp} dateFormat={dateFormat} displayTimezone={displayTimezone} compact />
 					</span>
 				)}
 			</span>

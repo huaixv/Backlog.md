@@ -37,6 +37,25 @@ describe("Config commands", () => {
 		return stub;
 	}
 
+	it("validates and preserves the display timezone through config commands", async () => {
+		for (const zone of ["UTC", "local", "Asia/Singapore"]) {
+			await $`${process.execPath} ${CLI_PATH} config set displayTimezone ${zone}`.cwd(TEST_DIR).quiet();
+			core.filesystem.invalidateConfigCache();
+			expect((await core.filesystem.loadConfig())?.displayTimezone).toBe(zone);
+			const result = await $`${process.execPath} ${CLI_PATH} config get displayTimezone`.cwd(TEST_DIR).quiet();
+			expect(result.stdout.toString().trim()).toBe(zone);
+		}
+		const before = await Bun.file(core.filesystem.configFilePath).text();
+		for (const zone of ["Mars/Olympus", "+08:00", ""]) {
+			const result = await $`${process.execPath} ${CLI_PATH} config set displayTimezone ${zone}`
+				.cwd(TEST_DIR)
+				.quiet()
+				.nothrow();
+			expect(result.exitCode).toBe(1);
+			expect(await Bun.file(core.filesystem.configFilePath).text()).toBe(before);
+		}
+	});
+
 	it("config set preserves custom values and comments while changing one setting", async () => {
 		const path = core.filesystem.configFilePath;
 		const before = await Bun.file(path).text();

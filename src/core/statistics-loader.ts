@@ -76,6 +76,7 @@ export async function readProjectStatisticsInput(
 	return {
 		projectId: options.projectId,
 		projectName: options.projectName ?? effectiveConfig?.projectName ?? currentConfig?.projectName ?? "Project",
+		displayTimezone: currentConfig?.displayTimezone ?? effectiveConfig?.displayTimezone,
 		projectPath: fs.rootDir,
 		treePath: options.treePath,
 		tasks: tasks.map(taskWithDetails),

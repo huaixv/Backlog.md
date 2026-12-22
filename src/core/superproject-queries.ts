@@ -72,6 +72,7 @@ export interface ScopedDocument {
 	subproject: string;
 	treePath: string;
 	projectName: string;
+	displayTimezone?: string;
 	root: string;
 	docsDir: string;
 	document: Document;
@@ -81,6 +82,7 @@ export interface ScopedDecision {
 	subproject: string;
 	treePath: string;
 	projectName: string;
+	displayTimezone?: string;
 	root: string;
 	decision: Decision;
 }
@@ -523,6 +525,7 @@ export async function collectSuperprojectDocuments(
 				projectName,
 				root: scope.root,
 				docsDir,
+				displayTimezone: config?.displayTimezone,
 				document,
 			}));
 	});
@@ -548,6 +551,7 @@ export async function collectSuperprojectDecisions(
 				treePath: scope.treePath,
 				projectName,
 				root: scope.root,
+				displayTimezone: config?.displayTimezone,
 				decision,
 			}));
 	});

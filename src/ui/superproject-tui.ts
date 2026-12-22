@@ -57,8 +57,10 @@ async function buildSubtreeFilterChoices(superprojectRoot: string): Promise<Filt
 async function formatScopedTaskPreview(entry: ScopedTask, workspaceRoot: string): Promise<string> {
 	const header = `Project: ${entry.projectName} (${entry.treePath})\n${"-".repeat(52)}\n`;
 	try {
-		const detail = await loadTaskDetail(new Core(entry.root, { workspaceRoot }), entry.task);
-		return header + formatTaskPlainText(detail);
+		const core = new Core(entry.root, { workspaceRoot });
+		const config = await core.filesystem.loadConfig();
+		const detail = await loadTaskDetail(core, entry.task);
+		return header + formatTaskPlainText(detail, { displayTimezone: config?.displayTimezone });
 	} catch {
 		return `${header}${entry.task.id} [${entry.task.status}] - ${entry.task.title}\n\n${taskWithDetails(entry.task).description ?? ""}`;
 	}
@@ -361,7 +363,12 @@ async function formatSearchHitPreview(hit: ScopedSearchHit, workspaceRoot: strin
 		if (type === "task") {
 			const tasks = await core.queryTasks();
 			const task = await core.getTaskWithSubtasks(id, tasks, { refreshCrossBranch: false });
-			if (task) return header + formatTaskPlainText(await loadTaskDetail(core, task));
+			if (task) {
+				const config = await core.filesystem.loadConfig();
+				return (
+					header + formatTaskPlainText(await loadTaskDetail(core, task), { displayTimezone: config?.displayTimezone })
+				);
+			}
 		} else if (type === "document") {
 			const doc = await core.getDocument(id);
 			if (doc) return `${header}${doc.title}\n\n${documentBodyForDisplay(doc)}`;

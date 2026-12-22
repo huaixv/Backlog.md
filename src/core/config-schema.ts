@@ -1,6 +1,7 @@
 import { DEFAULT_INIT_CONFIG } from "../constants/index.ts";
 import type { BacklogConfig } from "../types/index.ts";
 import { getDecisionStatusValues } from "../utils/decision-status.ts";
+import { validateDisplayTimezone } from "../utils/display-timezone.ts";
 import { getPriorityOptions } from "../utils/priority-config.ts";
 import { getTaskTypeValues } from "../utils/task-type-config.ts";
 
@@ -19,6 +20,7 @@ export const CONFIG_GET_KEYS = [
 	"milestones",
 	"definitionOfDone",
 	"dateFormat",
+	"displayTimezone",
 	"maxColumnWidth",
 	"defaultPort",
 	"autoOpenBrowser",
@@ -39,6 +41,7 @@ export const CONFIG_SET_KEYS = [
 	"defaultAssignee",
 	"defaultStatus",
 	"dateFormat",
+	"displayTimezone",
 	"maxColumnWidth",
 	"autoOpenBrowser",
 	"hideEmptyColumns",
@@ -56,6 +59,7 @@ export const CONFIG_SET_KEYS = [
 export const BROWSER_MUTABLE_CONFIG_KEYS = [
 	"projectName",
 	"dateFormat",
+	"displayTimezone",
 	"autoCommit",
 	"remoteOperations",
 	"defaultStatus",
@@ -84,6 +88,7 @@ export const CONFIG_SCHEMA: Record<string, ConfigKeyDescriptor> = {
 	projectName: { tier: "browser-safe", cliReadable: true, cliMutable: true, browserMutable: true },
 	defaultStatus: { tier: "browser-safe", cliReadable: true, cliMutable: true, browserMutable: true },
 	dateFormat: { tier: "browser-safe", cliReadable: true, cliMutable: true, browserMutable: true },
+	displayTimezone: { tier: "browser-safe", cliReadable: true, cliMutable: true, browserMutable: true },
 	maxColumnWidth: { tier: "browser-safe", cliReadable: true, cliMutable: true, browserMutable: true },
 	defaultPort: { tier: "browser-safe", cliReadable: true, cliMutable: true, browserMutable: true },
 	autoOpenBrowser: { tier: "browser-safe", cliReadable: true, cliMutable: true, browserMutable: true },
@@ -192,6 +197,8 @@ export function formatConfigGetValue(
 			return { ok: true, output: config.definitionOfDone?.join(", ") || "" };
 		case "dateFormat":
 			return { ok: true, output: config.dateFormat };
+		case "displayTimezone":
+			return { ok: true, output: config.displayTimezone ?? "(not set)" };
 		case "maxColumnWidth":
 			return { ok: true, output: config.maxColumnWidth?.toString() || "" };
 		case "defaultPort":
@@ -245,6 +252,7 @@ export function formatConfigListLines(config: BacklogConfig, options: { mileston
 		`  milestones: [${milestones}]`,
 		`  definitionOfDone: [${(config.definitionOfDone ?? []).join(", ")}]`,
 		`  dateFormat: ${config.dateFormat}`,
+		`  displayTimezone: ${config.displayTimezone ?? "(not set: terminal UTC, browser local)"}`,
 		`  maxColumnWidth: ${config.maxColumnWidth || "(not set)"}`,
 		`  autoOpenBrowser: ${config.autoOpenBrowser ?? "(not set)"}`,
 		`  hideEmptyColumns: ${config.hideEmptyColumns ?? "(not set)"}`,
@@ -354,6 +362,13 @@ export function applyCliConfigSet(current: BacklogConfig, key: string, value: st
 			return { ok: true, next: { ...current, defaultStatus: value } };
 		case "dateFormat":
 			return { ok: true, next: { ...current, dateFormat: value } };
+		case "displayTimezone":
+			try {
+				validateDisplayTimezone(value);
+				return { ok: true, next: { ...current, displayTimezone: value } };
+			} catch (error) {
+				return { ok: false, errorLines: [(error as Error).message] };
+			}
 		case "maxColumnWidth": {
 			const width = Number.parseInt(value, 10);
 			if (Number.isNaN(width) || width <= 0) {
@@ -396,6 +411,13 @@ export function applyCliConfigSet(current: BacklogConfig, key: string, value: st
 
 function isValidBrowserConfigField(field: BrowserMutableConfigKey, value: unknown): boolean {
 	switch (field) {
+		case "displayTimezone":
+			try {
+				validateDisplayTimezone(value);
+				return true;
+			} catch {
+				return false;
+			}
 		case "projectName":
 			return isValidProjectName(value);
 		case "dateFormat":

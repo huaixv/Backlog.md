@@ -12,6 +12,7 @@ import {
 	WorkloadAndHotspotsTabView,
 } from "../web/components/StatisticsSections.tsx";
 import { I18nProvider } from "../web/contexts/I18nContext.tsx";
+import { ProjectProvider } from "../web/contexts/ProjectContext.tsx";
 import { apiClient } from "../web/lib/api.ts";
 
 let activeRoot: Root | null = null;
@@ -102,6 +103,37 @@ const sampleTasks: Task[] = [
 		finalSummary: "Shipped v1",
 	},
 ];
+
+it("formats filtered recent task dates in the configured zone with a UTC hover", async () => {
+	const instant = "2026-11-10T23:30:00Z";
+	const statuses = ["To Do", "In Progress", "Done"];
+	const snapshot = computeProjectStatistics({
+		statuses,
+		referenceDate: new Date("2026-11-12T12:00:00Z"),
+		windowDays: null,
+		tasks: [{
+			id: "ZONE-1", title: "Zone example", status: "To Do", assignee: [], labels: ["zone"],
+			dependencies: [], createdDate: instant, updatedDate: instant,
+		}],
+	});
+	const fetchSpy = spyOn(apiClient, "fetchStatistics").mockResolvedValue(snapshot);
+	try {
+		setupDom();
+		await act(async () => {
+			activeRoot?.render(
+				<MemoryRouter initialEntries={["/statistics?label=zone"]}>
+					<ProjectProvider config={{ projectName: "Zone example", statuses, labels: [], dateFormat: "yyyy-mm-dd", displayTimezone: "Asia/Singapore" }}>
+						<Statistics statuses={statuses} />
+					</ProjectProvider>
+				</MemoryRouter>,
+			);
+		});
+		const dateLabels = [...document.querySelectorAll('span[title="2026-11-10 23:30 (UTC)"]')];
+		expect(dateLabels.filter((label) => label.textContent === "2026-11-11")).toHaveLength(2);
+	} finally {
+		fetchSpy.mockRestore();
+	}
+});
 
 describe("Web Statistics Studio 2.0", () => {
 	it("renders interactive SVG charts, switches across studio tabs, and updates overview metrics across time windows", async () => {

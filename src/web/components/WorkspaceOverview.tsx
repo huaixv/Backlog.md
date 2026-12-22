@@ -136,6 +136,7 @@ function buildWaitingRowsForProject(
 				dateLabel={t("overview.asked")}
 				date={question.createdDate}
 				dateFormat={overview.dateFormat}
+				displayTimezone={overview.displayTimezone ?? "local"}
 				action={t("overview.answer")}
 			/>
 		</TaskLink>
@@ -160,6 +161,7 @@ function buildWaitingRowsForProject(
 					dateLabel={t("overview.proposed")}
 					date={decision.date}
 					dateFormat={overview.dateFormat}
+					displayTimezone={overview.displayTimezone ?? "local"}
 					action={t("overview.review")}
 				/>
 			</a>
@@ -189,6 +191,7 @@ function buildWaitingRowsForProject(
 					dateLabel={t("overview.oldest")}
 					date={oldest.createdDate}
 					dateFormat={overview.dateFormat}
+					displayTimezone={overview.displayTimezone ?? "local"}
 					action={t("overview.open")}
 				/>
 			</a>,
@@ -319,6 +322,7 @@ export default function WorkspaceOverview({
 								task={task}
 								workflow={project.overview?.workflow ?? ["To Do", "In Progress", "Done"]}
 								dateFormat={project.overview?.dateFormat}
+								displayTimezone={project.overview?.displayTimezone ?? "local"}
 								overviewProject={project.id}
 								attribution={attribution}
 								projectId={project.id}

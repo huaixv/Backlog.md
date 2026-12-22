@@ -30,6 +30,7 @@ export function serializeConfig(config: BacklogConfig, original: string | undefi
 		projects: config.projects?.length ? config.projects : undefined,
 		definition_of_done: config.definitionOfDone,
 		date_format: config.dateFormat,
+		display_timezone: config.displayTimezone,
 		max_column_width: config.maxColumnWidth || undefined,
 		default_editor: config.defaultEditor || undefined,
 		auto_open_browser: config.autoOpenBrowser,

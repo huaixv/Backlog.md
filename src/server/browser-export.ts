@@ -30,6 +30,7 @@ function publishedConfig(config: BacklogConfig, sections: BrowserExportSections)
 		priorities: config.priorities,
 		projects: config.projects,
 		dateFormat: config.dateFormat,
+		displayTimezone: config.displayTimezone,
 		defaultStatus: config.defaultStatus,
 		definitionOfDone: config.definitionOfDone,
 		hideEmptyColumns: config.hideEmptyColumns,

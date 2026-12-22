@@ -1,6 +1,7 @@
 import { type InputHTMLAttributes, type ReactNode, useEffect, useId, useState } from "react";
 import { isValidPortNumber, isValidProjectName } from "../../core/config-schema";
 import type { BacklogConfig } from "../../types";
+import { validateDisplayTimezone } from "../../utils/display-timezone";
 import { useBrowserAccess } from "../contexts/BrowserAccessContext";
 import { type TranslateFn, useI18n } from "../contexts/I18nContext";
 import { SUPPORTED_LOCALES } from "../i18n";
@@ -61,6 +62,13 @@ function taskPrefixOf(config: BacklogConfig): string {
 function validationErrorsOf(config: BacklogConfig, t: TranslateFn): Record<string, string> {
 	const errors: Record<string, string> = {};
 	if (!isValidProjectName(config.projectName)) errors.projectName = t("settings.projectNameRequired");
+	if (config.displayTimezone !== undefined) {
+		try {
+			validateDisplayTimezone(config.displayTimezone);
+		} catch (error) {
+			errors.displayTimezone = (error as Error).message;
+		}
+	}
 	if (config.defaultPort !== undefined && config.defaultPort !== 0 && !isValidPortNumber(config.defaultPort)) {
 		errors.defaultPort = t("settings.portRangeError");
 	}
@@ -246,6 +254,19 @@ const Settings = () => {
 								<span className="truncate font-mono text-xs">{config.dateFormat}</span>
 							</PropertySelect>
 						</SettingRow>
+						<SettingRow label="Display timezone" labelFor="displayTimezone">
+							<input
+								id="displayTimezone"
+								type="text"
+								value={config.displayTimezone ?? ""}
+								placeholder="UTC, local, or Asia/Singapore"
+								onChange={(event) => handleInputChange("displayTimezone", event.target.value)}
+								aria-invalid={validationErrors.displayTimezone ? true : undefined}
+								aria-describedby={validationErrors.displayTimezone ? "displayTimezone-error" : undefined}
+								className={FIELD}
+							/>
+							<FieldError id="displayTimezone-error" message={validationErrors.displayTimezone} />
+						</SettingRow>
 					</SettingRows>
 				</SettingsSection>
 
@@ -417,6 +438,9 @@ function PublishedSettings({ config, statuses }: { config: BacklogConfig; status
 					</SettingRow>
 					<SettingRow label={t("settings.dateDisplayFormat")}>
 						<SettingValue value={config.dateFormat} mono />
+					</SettingRow>
+					<SettingRow label="Display timezone">
+						<SettingValue value={config.displayTimezone ?? "Browser local"} mono />
 					</SettingRow>
 				</SettingRows>
 			</SettingsSection>

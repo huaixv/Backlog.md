@@ -372,7 +372,9 @@ export async function viewTaskEnhanced(
 	} = {},
 ): Promise<void> {
 	if (!options.screen && output.isTTY === false) {
-		console.log(formatTaskPlainText(await loadTaskDetail(options.core ?? (await createRuntimeCore()), task)));
+		const core = options.core ?? (await createRuntimeCore());
+		const config = await core.filesystem.loadConfig();
+		console.log(formatTaskPlainText(await loadTaskDetail(core, task), { displayTimezone: config?.displayTimezone }));
 		return;
 	}
 
@@ -397,6 +399,7 @@ export async function viewTaskEnhanced(
 	);
 
 	let dateFormat: string | undefined;
+	let displayTimezone: string | undefined;
 	let projectName: string | undefined;
 
 	if (options.tasks) {
@@ -408,6 +411,7 @@ export async function viewTaskEnhanced(
 		priorityOptions = getPriorityOptions(config);
 		configuredTaskTypes = getTaskTypeValues(config);
 		dateFormat = config?.dateFormat;
+		displayTimezone = config?.displayTimezone;
 		projectName = config?.projectName;
 	} else {
 		// Need to load tasks - show loading screen
@@ -420,6 +424,7 @@ export async function viewTaskEnhanced(
 			priorityOptions = getPriorityOptions(config);
 			configuredTaskTypes = getTaskTypeValues(config);
 			dateFormat = config?.dateFormat;
+			displayTimezone = config?.displayTimezone;
 			projectName = config?.projectName;
 
 			loadingScreen?.update("Loading tasks from branches...");
@@ -1252,6 +1257,7 @@ export async function viewTaskEnhanced(
 			{
 				outline,
 				dateFormat,
+				displayTimezone,
 				configuredPriorities: priorityOrder,
 				configuredStatuses: statuses,
 			},
@@ -1561,7 +1567,7 @@ export async function viewTaskEnhanced(
 			browseTaskOutline(
 				screen,
 				currentSelectedTask,
-				{ outline, dateFormat, configuredPriorities: priorityOrder },
+				{ outline, dateFormat, displayTimezone, configuredPriorities: priorityOrder },
 				detailPane,
 			),
 		);
@@ -1624,6 +1630,7 @@ export async function viewTaskEnhanced(
 					configuredPriorities: priorityOrder,
 					configuredStatuses: statuses,
 					dateFormat,
+					displayTimezone,
 					onDismiss: dismissed.resolve,
 				});
 				if (!popup) return;
@@ -1807,6 +1814,7 @@ interface TaskDetailContentOptions {
 	outline?: TaskOutline;
 	configuredStatuses?: readonly string[];
 	dateFormat?: string;
+	displayTimezone?: string;
 	/** The configured priorities, highest first. The priority marker takes its direction from them. */
 	configuredPriorities?: readonly string[];
 	onDismiss?: () => void;
@@ -1815,7 +1823,11 @@ interface TaskDetailContentOptions {
 const DETAIL_FIELD_WIDTH = 28;
 const DETAIL_GAP = 4;
 
-function formatDetailPairs(task: Task, { dateFormat, configuredPriorities }: TaskDetailContentOptions, width: number) {
+function formatDetailPairs(
+	task: Task,
+	{ dateFormat, displayTimezone, configuredPriorities }: TaskDetailContentOptions,
+	width: number,
+) {
 	const rows: string[] = [];
 	function pair(left?: string, right?: string) {
 		if (left && right && width >= 2 * DETAIL_FIELD_WIDTH + DETAIL_GAP) {
@@ -1829,10 +1841,10 @@ function formatDetailPairs(task: Task, { dateFormat, configuredPriorities }: Tas
 		if (right) rows.push(right);
 	}
 
-	const created = `{bold}Created:{/bold} ${formatDateForDisplay(task.createdDate, { dateFormat })}`;
+	const created = `{bold}Created:{/bold} ${formatDateForDisplay(task.createdDate, { dateFormat, displayTimezone })}`;
 	const updated =
 		task.updatedDate && task.updatedDate !== task.createdDate
-			? `{bold}Updated:{/bold} ${formatDateForDisplay(task.updatedDate, { dateFormat })}`
+			? `{bold}Updated:{/bold} ${formatDateForDisplay(task.updatedDate, { dateFormat, displayTimezone })}`
 			: undefined;
 	const due = task.dueDate ? `{bold}Due:{/bold} ${formatDateForDisplay(task.dueDate, { dateFormat })}` : undefined;
 	pair(created, updated ?? due);
@@ -1856,7 +1868,7 @@ function formatDetailPairs(task: Task, { dateFormat, configuredPriorities }: Tas
 
 function generateDetailContent(record: Task | TaskDetail, options: TaskDetailContentOptions) {
 	const task = taskWithDetails(record);
-	const { dateFormat } = options;
+	const { dateFormat, displayTimezone } = options;
 	const headerContent = [
 		` ${formatColoredStatus(task.status, isTerminalStatus(task.status, options.configuredStatuses ?? DEFAULT_STATUSES))} {bold}{blue-fg}${task.id}{/blue-fg}{/bold} - ${task.title}`,
 	];
@@ -2024,14 +2036,14 @@ function generateDetailContent(record: Task | TaskDetail, options: TaskDetailCon
 			const state = question.answer ? "Answered" : "Open";
 			const askedBy = question.author ? ` · ${blessed.helpers.escape(question.author)}` : "";
 			bodyContent.push(
-				`{bold}Q${question.index} · ${state}{/bold}${askedBy} · ${formatDateForDisplay(question.createdDate, { dateFormat })}`,
+				`{bold}Q${question.index} · ${state}{/bold}${askedBy} · ${formatDateForDisplay(question.createdDate, { dateFormat, displayTimezone })}`,
 			);
 			bodyContent.push(blessed.helpers.escape(question.body));
 			if (question.answer) {
 				const answer = question.answer;
 				const answeredBy = answer.author ? ` · ${blessed.helpers.escape(answer.author)}` : "";
 				bodyContent.push(
-					`{cyan-fg}Answer{/}${answeredBy} · ${formatDateForDisplay(answer.createdDate, { dateFormat })}`,
+					`{cyan-fg}Answer{/}${answeredBy} · ${formatDateForDisplay(answer.createdDate, { dateFormat, displayTimezone })}`,
 				);
 				bodyContent.push(blessed.helpers.escape(answer.body));
 			}
@@ -2045,7 +2057,7 @@ function generateDetailContent(record: Task | TaskDetail, options: TaskDetailCon
 		for (const comment of comments) {
 			const parts = [`#${comment.index}`];
 			if (comment.author) parts.push(comment.author);
-			if (comment.createdDate) parts.push(formatDateForDisplay(comment.createdDate, { dateFormat }));
+			if (comment.createdDate) parts.push(formatDateForDisplay(comment.createdDate, { dateFormat, displayTimezone }));
 			bodyContent.push(`{bold}${parts.join(" - ")}{/bold}`);
 			bodyContent.push(transformCodePaths(comment.body.trim()));
 			bodyContent.push("");

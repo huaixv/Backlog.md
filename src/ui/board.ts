@@ -290,6 +290,7 @@ export async function renderBoardTui(
 		milestoneEntities?: Milestone[];
 		startupWarning?: string;
 		dateFormat?: string;
+		displayTimezone?: string;
 		hideEmptyColumns?: boolean;
 		projectName?: string;
 		createTask?: (input: TaskCreateInput) => Promise<Task>;
@@ -1494,6 +1495,7 @@ export async function renderBoardTui(
 						? () => runWithModalGuard(() => openTaskArchitecture(screen, files, task))
 						: undefined,
 				dateFormat: options?.dateFormat,
+				displayTimezone: options?.displayTimezone,
 				configuredPriorities: options?.priorities,
 				configuredStatuses: configuredWorkflowStatuses,
 				onDismiss: dismissFromPopup,
@@ -1569,6 +1571,7 @@ export async function renderBoardTui(
 				browseTaskOutline(screen, task, {
 					outline,
 					dateFormat: options?.dateFormat,
+					displayTimezone: options?.displayTimezone,
 					configuredPriorities: options?.priorities,
 				}),
 			);

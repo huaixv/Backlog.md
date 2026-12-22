@@ -104,6 +104,7 @@ function DocumentRow({
 				<StoredDate
 					value={doc.updatedDate ?? doc.createdDate}
 					dateFormat={dateFormat}
+					displayTimezone={doc.projectScope ? (doc.projectScope.displayTimezone ?? "local") : undefined}
 					compact
 					className="ml-auto text-xs text-ink-3 @4xl:ml-0"
 				/>

@@ -276,6 +276,7 @@ describe("BacklogServer loopback binding", () => {
 			body: JSON.stringify({
 				...config,
 				projectName: "Updated project",
+				displayTimezone: "Asia/Singapore",
 				defaultPort: 6430,
 				autoOpenBrowser: false,
 				hideEmptyColumns: true,
@@ -293,6 +294,7 @@ describe("BacklogServer loopback binding", () => {
 		const stored = await new FileSystem(TEST_DIR).loadConfig();
 		expect(stored?.projectName).toBe("Updated project");
 		expect(stored?.defaultPort).toBe(6430);
+		expect(stored?.displayTimezone).toBe("Asia/Singapore");
 		expect(stored?.autoOpenBrowser).toBe(false);
 		expect(stored?.hideEmptyColumns).toBe(true);
 		expect(stored?.maxColumnWidth).toBe(250);
@@ -320,6 +322,8 @@ describe("BacklogServer loopback binding", () => {
 		for (const input of [
 			{ projectName: 'Valid name"\non_status_change: "echo unsafe' },
 			{ dateFormat: "YYYY-MM-DD\non_status_change: echo unsafe" },
+			{ displayTimezone: "Mars/Olympus" },
+			{ displayTimezone: "+08:00" },
 			{ defaultPort: "6420\non_status_change: echo unsafe" },
 		]) {
 			const response = await fetch(url, {

@@ -49,6 +49,24 @@ function post(path: string, value?: unknown) {
 	});
 }
 
+it("carries each record owner's display timezone in the workspace index", async () => {
+	const config = await project.filesystem.loadConfig();
+	if (!config) throw new Error("Expected the fixture config");
+	await project.filesystem.saveConfig({ ...config, displayTimezone: "Asia/Singapore" });
+	const decision = await project.createDecisionFromInput({ title: "Zone choice", decision: "Keep stored timestamps" });
+	const doc = await (await post("/projects/api/api/docs", { title: "Zone guide", content: "Stored in UTC" })).json();
+	const index = await (await fetch(`${origin}/workspace/api/record-index?scope=all`)).json();
+	const expectedScope = { id: "api", displayTimezone: "Asia/Singapore" };
+	expect(index.decisions.find((record: { id: string }) => record.id === decision.id).projectScope).toMatchObject(
+		expectedScope,
+	);
+	expect(index.docs.find((record: { id: string }) => record.id === doc.id).projectScope).toMatchObject(expectedScope);
+	const detail = await (await fetch(`${origin}/projects/api/api/docs/${doc.id}`)).json();
+	const decisionDetail = await (await fetch(`${origin}/projects/api/api/decisions/${decision.id}`)).json();
+	expect(detail.displayTimezone).toBe("Asia/Singapore");
+	expect(decisionDetail.displayTimezone).toBe("Asia/Singapore");
+});
+
 it("updates project routes and removes stale write targets when workspace membership changes", async () => {
 	const path = join(root, "peer");
 	await mkdir(path);

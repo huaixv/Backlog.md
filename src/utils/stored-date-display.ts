@@ -1,16 +1,11 @@
-import { formatUtcDateForDisplay } from "../../utils/utc-date-display.ts";
-
-import { parseStoredUtcDate } from "../../utils/utc-timestamp.ts";
+import { formatUtcDateForDisplay } from "./utc-date-display.ts";
+import { parseStoredUtcDate } from "./utc-timestamp.ts";
 
 const DATE_TIME_REGEX = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/;
 
 export type StoredDateDisplayOptions = {
 	dateFormat?: string;
-	/**
-	 * IANA timezone used to render the local value. Defaults to the runtime timezone;
-	 * tests pass it explicitly so results never depend on the machine's timezone.
-	 */
-	timeZone?: string;
+	displayTimezone?: string;
 	/**
 	 * Optional UI locale for relative compact dates (`today`, `yesterday`, `3d ago`).
 	 * English keeps the exact compact wording (`today`, `yesterday`, `Nd ago`).
@@ -75,10 +70,10 @@ function toLocalCanonical(date: Date, timeZone?: string): string | null {
 }
 
 /**
- * Web-only display of a stored UTC date.
+ * Display a stored UTC instant in the configured zone, or the viewer's local zone by default.
  *
- * The browser is the one surface that knows the viewer's timezone, so a stored timestamp
- * renders as local time with the canonical UTC value on hover. Date-only values carry no
+ * A stored timestamp renders in the viewer's or configured timezone with its canonical UTC value
+ * available for browser hover text. Date-only values carry no
  * time to convert: they render unchanged and get no hover.
  */
 export function formatStoredDateForDisplay(
@@ -88,7 +83,8 @@ export function formatStoredDateForDisplay(
 	const canonicalUtc = formatUtcDateForDisplay(dateStr);
 	if (!canonicalUtc) return { text: "" };
 
-	const local = localCanonicalOf(canonicalUtc, options.timeZone);
+	const timeZone = options.displayTimezone === "local" ? undefined : options.displayTimezone;
+	const local = localCanonicalOf(canonicalUtc, timeZone);
 	if (!local) return { text: formatUtcDateForDisplay(canonicalUtc, { dateFormat: options.dateFormat }) };
 
 	return {
@@ -122,13 +118,14 @@ export function formatStoredDateForCompactDisplay(
 	if (!canonicalUtc) return { text: "—" };
 	if (!parseStoredUtcDate(canonicalUtc)) return { text: canonicalUtc };
 
-	const local = localCanonicalOf(canonicalUtc, options.timeZone);
+	const timeZone = options.displayTimezone === "local" ? undefined : options.displayTimezone;
+	const local = localCanonicalOf(canonicalUtc, timeZone);
 	const title = local ? utcTitleOf(canonicalUtc, options.dateFormat) : undefined;
 
 	// "today" and "yesterday" name calendar days, so compare the days the viewer actually reads:
 	// a value less than 24 hours old can still belong to the previous local day.
 	const localDate = (local ?? canonicalUtc).slice(0, 10);
-	const todayLocal = toLocalCanonical(now, options.timeZone)?.slice(0, 10);
+	const todayLocal = toLocalCanonical(now, timeZone)?.slice(0, 10);
 	const diffDays = todayLocal ? calendarDaysBetween(localDate, todayLocal) : null;
 
 	if (diffDays !== null && diffDays >= 0 && diffDays < 7) {

@@ -130,6 +130,7 @@ function readTask(
 		...(task.branch ? { branch: task.branch } : {}),
 		...(input.projectId ? { projectId: input.projectId } : {}),
 		...(input.projectName ? { projectName: input.projectName } : {}),
+		...(input.displayTimezone ? { displayTimezone: input.displayTimezone } : {}),
 		...(input.treePath ? { treePath: input.treePath } : {}),
 	};
 	return {

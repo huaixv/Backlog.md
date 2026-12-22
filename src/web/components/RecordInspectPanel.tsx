@@ -1,7 +1,7 @@
 import { readTaskRouteState } from "../lib/task-links";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { Decision, Document } from "../../types";
+import type { DecisionWithDetail, DocumentWithDetail } from "../lib/api";
 import { decisionIdKey } from "../../utils/decision-id";
 import { documentIdKey } from "../../utils/document-id";
 import { useAddressBarLocation } from "../contexts/AddressBarLocationContext";
@@ -23,7 +23,7 @@ import MermaidMarkdown from "./MermaidMarkdown";
 import { getEditorToolbarLabels } from "./markdown-editor/labels";
 import { Button, ButtonLink, CloseIcon, Drawer, ExpandIcon, IconButton, useLatestDefined } from "./ui";
 
-function DocumentPanelContent({ doc, theme }: { doc: Document; theme: "light" | "dark" }) {
+function DocumentPanelContent({ doc, theme }: { doc: DocumentWithDetail; theme: "light" | "dark" }) {
 	const labels = doc.kind !== "file" ? (doc.labels ?? []) : [];
 	return (
 		<div className="space-y-4">
@@ -36,7 +36,9 @@ function DocumentPanelContent({ doc, theme }: { doc: Document; theme: "light" | 
 							{label}
 						</span>
 					))}
-					{(doc.updatedDate || doc.createdDate) && <span>{doc.updatedDate || doc.createdDate}</span>}
+					{(doc.updatedDate || doc.createdDate) && (
+						<StoredDate value={doc.updatedDate || doc.createdDate} displayTimezone={doc.displayTimezone} />
+					)}
 				</div>
 			</div>
 			<div className="record-markdown task-markdown" data-color-mode={theme}>
@@ -50,7 +52,7 @@ function DocumentPanelContent({ doc, theme }: { doc: Document; theme: "light" | 
 	);
 }
 
-function DecisionPanelContent({ decision }: { decision: Decision }) {
+function DecisionPanelContent({ decision }: { decision: DecisionWithDetail }) {
 	const content = useDecisionContent(decision);
 	return (
 		<div className="space-y-4">
@@ -58,7 +60,7 @@ function DecisionPanelContent({ decision }: { decision: Decision }) {
 				<h1 className="record-title">{decision.title}</h1>
 				<div className="record-meta mt-1.5">
 					<DecisionStatusBadge status={decision.status} />
-					{decision.date && <StoredDate value={decision.date} />}
+					{decision.date && <StoredDate value={decision.date} displayTimezone={decision.displayTimezone} />}
 				</div>
 			</div>
 			<DecisionContent content={content} />
@@ -109,8 +111,8 @@ function InspectPanelHeader({
 }
 
 export interface RecordInspectPanelProps {
-	docs?: readonly Document[];
-	decisions?: readonly Decision[];
+	docs?: readonly DocumentWithDetail[];
+	decisions?: readonly DecisionWithDetail[];
 }
 
 export default function RecordInspectPanel({
@@ -131,8 +133,8 @@ export default function RecordInspectPanel({
 	const panelNav = readPanelNavigationState(addressBarLocation.state);
 	const previousItem = panelNav.panelStack?.at(-1);
 
-	const [loadedDoc, setLoadedDoc] = useState<Document | null>(null);
-	const [loadedDecision, setLoadedDecision] = useState<Decision | null>(null);
+	const [loadedDoc, setLoadedDoc] = useState<DocumentWithDetail | null>(null);
+	const [loadedDecision, setLoadedDecision] = useState<DecisionWithDetail | null>(null);
 	const [error, setError] = useState("");
 
 	const panelRef = useRef<HTMLElement | null>(null);

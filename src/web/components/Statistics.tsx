@@ -733,9 +733,14 @@ function PulseTabView({
 					statuses={statuses}
 					priorities={priorities}
 					workspaceMode={workspaceMode}
-					rightLabel={(item) =>
-						dateMode === "created" ? item.createdDate.slice(0, 10) : (item.updatedDate ?? item.createdDate).slice(0, 10)
-					}
+					rightLabel={(item) => (
+						<StoredDate
+							value={dateMode === "created" ? item.createdDate : (item.updatedDate ?? item.createdDate)}
+							dateFormat={dateFormat}
+							displayTimezone={item.projectId ? (item.displayTimezone ?? "local") : item.displayTimezone}
+							compact
+						/>
+					)}
 				/>
 			);
 		}

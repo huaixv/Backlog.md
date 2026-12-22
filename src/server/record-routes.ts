@@ -242,6 +242,7 @@ export class BrowserRecords {
 			}
 			return Response.json({
 				...detail.document,
+				displayTimezone: (await core.filesystem.loadConfig())?.displayTimezone,
 				capabilities: detail.capabilities,
 				referencedBy: detail.referencedBy,
 			});
@@ -366,6 +367,7 @@ export class BrowserRecords {
 			}
 			return Response.json({
 				...detail.decision,
+				displayTimezone: (await core.filesystem.loadConfig())?.displayTimezone,
 				capabilities: detail.capabilities,
 				lineage: detail.lineage,
 				referencedBy: detail.referencedBy,

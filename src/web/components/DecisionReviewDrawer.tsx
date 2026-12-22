@@ -99,7 +99,13 @@ function ReviewPanel({ presence, decision, project, dateFormat, onClose, onResol
 			<footer className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-t border-line-soft px-4 py-3.5 sm:px-6">
 				{error && <p role="alert" className="basis-full text-sm text-blocked">{error}</p>}
 				<DecisionStatusBadge status={decision.status} />
-				<StoredDate className="text-xs text-ink-3" value={decision.date} dateFormat={dateFormat ?? project?.overview?.dateFormat} compact />
+				<StoredDate
+					className="text-xs text-ink-3"
+					value={decision.date}
+					dateFormat={dateFormat ?? project?.overview?.dateFormat}
+					displayTimezone={project ? (project.overview?.displayTimezone ?? "local") : undefined}
+					compact
+				/>
 				<DecisionReviewActions review={review} />
 			</footer>
 		</DrawerSurface>

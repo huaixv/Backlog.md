@@ -265,15 +265,18 @@ export interface ProjectRecordScope {
 	id: string;
 	treePath: string;
 	projectName: string;
+	displayTimezone?: string;
 }
 
 export type DocumentWithDetail = Document & {
+	displayTimezone?: string;
 	capabilities?: DocumentCapabilities;
 	referencedBy?: RecordBacklinks;
 	projectScope?: ProjectRecordScope;
 };
 
 export type DecisionWithDetail = Decision & {
+	displayTimezone?: string;
 	capabilities?: DecisionCapabilities;
 	lineage?: DecisionLineage;
 	referencedBy?: RecordBacklinks;
@@ -284,6 +287,7 @@ export interface WorkspaceRecordIndex {
 	docs: DocumentWithDetail[];
 	decisions: DecisionWithDetail[];
 	statuses: string[];
+	displayTimezone?: string;
 }
 
 interface RequestConfig {

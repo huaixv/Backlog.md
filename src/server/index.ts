@@ -128,6 +128,7 @@ async function buildWorkspaceRecordIndexResponse(targetRoot: string, req: Reques
 	const scope = url.searchParams.get("scope");
 	const core = await openWorkspaceRecords(targetRoot);
 	const statuses = await core.getDecisionStatuses();
+	const config = await core.filesystem.loadConfig();
 
 	if (scope === "all") {
 		const [scopedDocs, scopedDecisions] = await Promise.all([
@@ -137,13 +138,24 @@ async function buildWorkspaceRecordIndexResponse(targetRoot: string, req: Reques
 		return Response.json({
 			docs: scopedDocs.map((entry) => ({
 				...entry.document,
-				projectScope: { id: entry.subproject, treePath: entry.treePath, projectName: entry.projectName },
+				projectScope: {
+					id: entry.subproject,
+					treePath: entry.treePath,
+					projectName: entry.projectName,
+					displayTimezone: entry.displayTimezone,
+				},
 			})),
 			decisions: scopedDecisions.map((entry) => ({
 				...entry.decision,
-				projectScope: { id: entry.subproject, treePath: entry.treePath, projectName: entry.projectName },
+				projectScope: {
+					id: entry.subproject,
+					treePath: entry.treePath,
+					projectName: entry.projectName,
+					displayTimezone: entry.displayTimezone,
+				},
 			})),
 			statuses,
+			displayTimezone: config?.displayTimezone,
 		});
 	}
 
@@ -151,7 +163,7 @@ async function buildWorkspaceRecordIndexResponse(targetRoot: string, req: Reques
 		archived ? core.listArchivedDocuments() : core.listDocuments(),
 		archived ? core.listArchivedDecisions() : core.listDecisions(),
 	]);
-	return Response.json({ docs, decisions, statuses });
+	return Response.json({ docs, decisions, statuses, displayTimezone: config?.displayTimezone });
 }
 
 function workspaceMoveErrorStatus(error: unknown): number {

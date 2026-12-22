@@ -4,6 +4,7 @@ import type { Task } from "../../types";
 import { collectAvailableLabels } from "../../utils/label-filter";
 import { useBrowserAccess } from "../contexts/BrowserAccessContext";
 import { useI18n } from "../contexts/I18nContext";
+import { DisplayTimezoneProvider } from "../contexts/ProjectContext";
 import { TaskIdIndexProvider } from "../contexts/TaskIdIndexContext";
 import { useWorkspace } from "../contexts/WorkspaceContext";
 import { ApiClient, type WorkspaceRecordIndex } from "../lib/api";
@@ -106,51 +107,53 @@ export default function WorkspaceRecords({ onDependencyCleanup }: { onDependency
 		);
 	}
 	return (
-		<TaskIdIndexProvider tasks={ownerTasks} docs={ownDocs} decisions={ownDecisions}>
-			<Routes>
-				<Route
-					path="documentation"
-					element={
-						<DocumentationIndex
-							docs={index.docs}
-							archivedDocs={showingArchived ? (archivedIndex?.docs ?? []) : undefined}
-							isLoading={showingArchived && !archivedIndex}
-							onRetry={refresh}
-						/>
-					}
-				/>
-				<Route
-					path="documentation/:id/:title?"
-					element={
-						<DocumentationDetail
-							refreshVersion={revision}
-							onRefreshData={refresh}
-							onDependencyCleanup={onDependencyCleanup}
-							availableLabels={collectAvailableLabels(index.docs)}
-						/>
-					}
-				/>
-				<Route
-					path="decisions"
-					element={
-						<DecisionLog
-							decisions={index.decisions}
-							archivedDecisions={showingArchived ? (archivedIndex?.decisions ?? []) : undefined}
-							statuses={index.statuses}
-						/>
-					}
-				/>
-				<Route
-					path="decisions/:id/:title?"
-					element={
-						<DecisionDetail
-							decisions={ownDecisions}
-							onRefreshData={refresh}
-							onDependencyCleanup={onDependencyCleanup}
-						/>
-					}
-				/>
-			</Routes>
-		</TaskIdIndexProvider>
+		<DisplayTimezoneProvider value={index.displayTimezone}>
+			<TaskIdIndexProvider tasks={ownerTasks} docs={ownDocs} decisions={ownDecisions}>
+				<Routes>
+					<Route
+						path="documentation"
+						element={
+							<DocumentationIndex
+								docs={index.docs}
+								archivedDocs={showingArchived ? (archivedIndex?.docs ?? []) : undefined}
+								isLoading={showingArchived && !archivedIndex}
+								onRetry={refresh}
+							/>
+						}
+					/>
+					<Route
+						path="documentation/:id/:title?"
+						element={
+							<DocumentationDetail
+								refreshVersion={revision}
+								onRefreshData={refresh}
+								onDependencyCleanup={onDependencyCleanup}
+								availableLabels={collectAvailableLabels(index.docs)}
+							/>
+						}
+					/>
+					<Route
+						path="decisions"
+						element={
+							<DecisionLog
+								decisions={index.decisions}
+								archivedDecisions={showingArchived ? (archivedIndex?.decisions ?? []) : undefined}
+								statuses={index.statuses}
+							/>
+						}
+					/>
+					<Route
+						path="decisions/:id/:title?"
+						element={
+							<DecisionDetail
+								decisions={ownDecisions}
+								onRefreshData={refresh}
+								onDependencyCleanup={onDependencyCleanup}
+							/>
+						}
+					/>
+				</Routes>
+			</TaskIdIndexProvider>
+		</DisplayTimezoneProvider>
 	);
 }
